@@ -21,7 +21,7 @@ from app.models import AICall, AssistantMessage, Event, JournalEntry, Task
 from app.planner import PlannerError
 from app.practice import Part
 
-VERSION = "assistant-1"
+VERSION = "assistant-2"
 MAX_ACTIONS = 8
 MAX_MESSAGE = 2000
 HISTORY = 6  # earlier messages sent along, for "move it to five"
@@ -90,6 +90,8 @@ Rules:
 - Every unused field is null.
 
 The reply: Persian, one to three short sentences, saying what you did with the day and time.
+Name a day as the calendar table does (tomorrow, Thursday, or the Persian date); never write a
+Gregorian date and never work one out yourself.
 When listing plans, one plan per line. Strict language rule: not a single Latin letter in the
 reply (write names in Persian letters). Persian digits. No emojis."""
 

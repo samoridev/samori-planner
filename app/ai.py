@@ -61,6 +61,9 @@ class Model:
 
 # Small, cheap models that support structured output and can turn reasoning off.
 # A feedback request is about 1,500 tokens in and 300 out: well under a tenth of a cent.
+# The default comes from the eval run of 2026-12-26 (evals/results/feedback_latest.md):
+# DeepSeek never gave away a solution, found every real problem, and was the cheapest;
+# it also got all of a small assistant check right, with the right dates in its reply.
 MODELS = {
     m.id: m
     for m in (
@@ -69,7 +72,7 @@ MODELS = {
         Model("deepseek/deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash", 0.02, 0.10),
     )
 }
-DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 
 
 @dataclass(frozen=True)
@@ -581,10 +584,15 @@ def validate_feedback(data: dict) -> dict:
             clean_points.append({"text": text, "code": code})
     return {
         "verdict": verdict,
-        "summary": _text(data.get("summary", ""), 400),
+        "summary": _persian_or_empty(_text(data.get("summary", ""), 400)),
         "points": clean_points,
-        "next_step": _text(data.get("next_step", ""), 300),
+        "next_step": _persian_or_empty(_text(data.get("next_step", ""), 300)),
     }
+
+
+def _persian_or_empty(text: str) -> str:
+    """A Persian field with no Persian in it is a slip (one model once wrote "placeholder")."""
+    return text if HAS_ARABIC.search(text) else ""
 
 
 @dataclass

@@ -36,7 +36,7 @@ DEFAULTS: dict[str, Any] = {
     "backup_time": "03:00",
     # AI (OpenRouter): feedback, weekly summary, assistant, voice. See app/ai.py.
     "ai_key": "",
-    "ai_model": "anthropic/claude-haiku-5.5",
+    "ai_model": "deepseek/deepseek-v4.1-flash-1214",
     "ai_stt_model": "openai/gpt-4o-mini-transcribe",  # voice to text
     "ai_daily_limit": 60,  # requests a day, all kinds together
     "ai_monthly_budget": 1.0,  # US dollars a calendar month: the real cap on spending

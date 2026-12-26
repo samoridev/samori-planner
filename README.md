@@ -146,10 +146,11 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
 
 ### AI, with the cost under control
 
-- **One small model, switchable in Settings and compared by the eval suite.** Claude Haiku 5.5 by default
-  ($0.10 / $0.50 per million tokens on OpenRouter); GPT-6 Luna and DeepSeek V4.1 Flash are
-  the alternatives. A feedback answer is about 1,500 tokens in and 300 out, so well under a
-  tenth of a cent. Reasoning is turned off: it would cost more and make the phone wait.
+- **One small model, switchable in Settings, chosen by the eval suite.** DeepSeek V4.1 Flash
+  by default ($0.02 / $0.10 per million tokens on OpenRouter); Claude Haiku 5.5 and GPT-6
+  Luna are the alternatives. See the results below for why. A feedback answer is about
+  1,500 tokens in and 300 out, a few hundredths of a cent. Reasoning is turned off: it would
+  cost more and make the phone wait.
 - **Structured output.** The model must answer with JSON that matches a strict schema
   (`verdict`, `summary`, up to three `points` of Persian text plus an optional code snippet,
   `next_step`), and only providers that support every requested parameter are used.
@@ -251,8 +252,35 @@ docker exec samori-app-app-1 python -m evals.run_feedback --models all --out /da
 ```
 
 It prints a per-case report and a Markdown table, and saves both (`evals/results/`).
-A full run over the three models costs about two cents. `tests/test_evals.py` keeps the
+A full run over the three models costs about a cent. `tests/test_evals.py` keeps the
 dataset honest: every case must still pass or fail its checks the way it claims.
+
+### Results (2026-12-26, prompt `feedback-1`)
+
+| Model | Cases passed | schema | verdict | language | no_spoiler | mentions | brief | Median latency | Cost per answer |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 7/18 | 100% | 100% | 61% | 93% | 93% | 83% | 3.1 s | $0.00037 |
+| GPT-6 Luna | 14/18 | 100% | 100% | 100% | 79% | 93% | 100% | 1.2 s | $0.00015 |
+| **DeepSeek V4.1 Flash** | 13/18 | 100% | 100% | 83% | **100%** | **100%** | 89% | 1.8 s | $0.00015 |
+
+Full answers: [`evals/results/`](evals/results/). What the numbers hide, from reading them:
+
+- **GPT-6 Luna passes the most cases but gave the fix away three times** (`if amount >= 40:`,
+  `data = json.loads(raw)`, `message = update.get("message")`). For a tutor that is the one
+  failure that matters most, so it is not the default.
+- **Claude Haiku 5.5 mostly fails on language**: words like `KeyError`, `get`, `json` inside
+  Persian sentences. The renderer moves them to their own line, so the page stays readable,
+  but sentences end up broken. It is also the slowest and two and a half times the price.
+- **DeepSeek V4.1 Flash never gave a solution away and always named the real problem.** Its
+  misses: two answers over the length limit, Persian in one code snippet, and once the word
+  "placeholder" as the next step. Fields like that are now dropped before display.
+
+The same model serves the assistant, so the three were also given three assistant messages
+(an appointment with a reminder plus a task, a meeting with an end time, a journal note).
+All three produced the right actions and dates; Haiku's reply text, though, named wrong
+Gregorian dates twice ("Thursday, December 24" for the 31st). The assistant prompt now tells
+the model to name days only as the calendar table does. A proper eval set for the assistant
+is next on the roadmap.
 
 ## Roadmap
 

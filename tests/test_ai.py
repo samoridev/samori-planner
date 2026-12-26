@@ -332,3 +332,15 @@ def test_weekly_reminder_opens_the_review(db):
     prefs.set_many(db, {"remind_blocks": False, "backup_on": False})
     due = [r for r in scheduler.collect_due(db, sunday_evening) if r.key.startswith("weekly:")]
     assert due and due[0].path == "/app/review"
+
+
+def test_persian_fields_without_persian_are_dropped():
+    data = ai.validate_feedback({**GOOD_FEEDBACK, "next_step": "placeholder", "summary": "  "})
+    assert data["next_step"] == "" and data["summary"] == ""
+    assert ai.validate_feedback(GOOD_FEEDBACK)["next_step"] == GOOD_FEEDBACK["next_step"]
+
+
+def test_default_model_is_listed_and_used_when_nothing_is_saved():
+    assert ai.DEFAULT_MODEL in ai.MODELS
+    assert prefs.DEFAULTS["ai_model"] == ai.DEFAULT_MODEL
+    assert ai.model_for({}).id == ai.DEFAULT_MODEL
