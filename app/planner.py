@@ -14,6 +14,7 @@ from app.models import (
     KINDS,
     PLANNED,
     SKIPPED,
+    WORK_KINDS,
     Block,
     Day,
     Pref,
@@ -39,6 +40,7 @@ KIND_LABELS = {
     "portfolio": "نمونه‌کار",
     "jobs": "کاریابی",
     "freelance": "فریلنس",
+    "health": "ورزش و سلامتی",
     "other": "دیگر",
 }
 MAX_TITLE = 120
@@ -93,31 +95,43 @@ def get_day(db: Session, d: date) -> Day | None:
 
 
 def ensure_day(db: Session, d: date) -> Day:
-    """Return the day, creating it from the template the first time it is needed."""
+    """Return the day, creating it from the template the first time it is needed.
+
+    Only template blocks set for this weekday are copied. On a rest day the work blocks
+    are left out, so exercise and the like still show up.
+    """
     day = db.get(Day, d)
     if day is not None:
         return day
     rest_days = prefs.get(db, "rest_days")
     day = Day(date=d, is_rest=d.weekday() in rest_days)
-    if not day.is_rest:
-        _copy_template(db, day)
+    _copy_template(db, day, work=not day.is_rest)
     db.add(day)
     db.commit()
     return day
 
 
-def _copy_template(db: Session, day: Day) -> None:
+def _copy_template(db: Session, day: Day, work: bool = True, free: bool = True) -> None:
     for tb in template_blocks(db):
-        day.blocks.append(
-            Block(title=tb.title, kind=tb.kind, start_time=tb.start_time, end_time=tb.end_time)
-        )
+        is_work = tb.kind in WORK_KINDS
+        if tb.runs_on(day.date) and ((work and is_work) or (free and not is_work)):
+            day.blocks.append(
+                Block(title=tb.title, kind=tb.kind, start_time=tb.start_time, end_time=tb.end_time)
+            )
 
 
 def set_rest(db: Session, day: Day, rest: bool) -> None:
     day.is_rest = rest
-    if not rest and not day.blocks:
-        _copy_template(db, day)
+    if not rest and not any(b.kind in WORK_KINDS for b in day.blocks):
+        _copy_template(db, day, work=True, free=not day.blocks)
     db.commit()
+
+
+def shown_blocks(day: Day) -> list[Block]:
+    """The blocks that count on this day: on a rest day, only the ones that are not work."""
+    if not day.is_rest:
+        return list(day.blocks)
+    return [b for b in day.blocks if b.kind not in WORK_KINDS]
 
 
 # ---------- Blocks ----------
@@ -278,7 +292,7 @@ class DaySummary:
 
 
 def summarize(day: Day, now_local: datetime) -> DaySummary:
-    blocks = day.blocks
+    blocks = shown_blocks(day)
     today = now_local.date() == day.date
     clock = now_local.time()
     current = next((b for b in blocks if b.status == ACTIVE), None)

@@ -33,6 +33,7 @@ def _context(db: Session) -> dict:
         "ai_ready": ai.ready(p),
         "ai_usage": ai.usage(db),
         "ai_models": list(ai.MODELS.values()),
+        "stt_models": list(ai.STT_MODELS.values()),
         "push_count": push.count(db),
         "targets_meta": stats.TARGETS,
         "kinds": planner.KIND_LABELS,
@@ -139,19 +140,23 @@ def _block_fields(form):
     title = planner.clean_title(form.get("title", ""))
     start, end = dates.parse_hhmm(form.get("start", "")), dates.parse_hhmm(form.get("end", ""))
     planner.check_times(start, end)
-    return title, planner.clean_kind(form.get("kind", "other")), start, end
+    days = [int(x) for x in form.getlist("days") if x.isdigit()]
+    mask = planner.weekdays_mask(days)
+    if not mask:
+        raise planner.PlannerError("حداقل یک روز را انتخاب کن.")
+    return title, planner.clean_kind(form.get("kind", "other")), start, end, mask
 
 
 @router.post("/app/settings/template")
 async def add_template_block(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     try:
-        title, kind, start, end = _block_fields(form)
+        title, kind, start, end, mask = _block_fields(form)
     except planner.PlannerError as exc:
         return _section(request, db, "template", error=str(exc))
     except ValueError:
         return _section(request, db, "template", error="ساعت نامعتبر است.")
-    db.add(TemplateBlock(title=title, kind=kind, start_time=start, end_time=end))
+    db.add(TemplateBlock(title=title, kind=kind, start_time=start, end_time=end, weekdays=mask))
     db.commit()
     return _section(request, db, "template", note="اضافه شد.")
 
@@ -167,7 +172,7 @@ async def save_template_block(request: Request, block_id: int, db: Session = Dep
         db.commit()
         return _section(request, db, "template", note="حذف شد.")
     try:
-        tb.title, tb.kind, tb.start_time, tb.end_time = _block_fields(form)
+        tb.title, tb.kind, tb.start_time, tb.end_time, tb.weekdays = _block_fields(form)
     except planner.PlannerError as exc:
         db.rollback()
         return _section(request, db, "template", error=str(exc))
@@ -261,7 +266,7 @@ async def connect_ai(request: Request, db: Session = Depends(get_db)):
     except ai.AIError as exc:
         return _section(request, db, "ai", error=str(exc))
     prefs.set_many(db, {"ai_key": key})
-    return _section(request, db, "ai", note="وصل شد. حالا بعد از بررسی هر تمرین کدنویسی، دکمه‌ی بازخورد را می‌بینی.")
+    return _section(request, db, "ai", note="وصل شد. حالا دستیار، ضبط صدا و بازخورد تمرین‌ها کار می‌کنند.")
 
 
 @router.post("/app/settings/ai/options")
@@ -274,10 +279,12 @@ async def save_ai_options(request: Request, db: Session = Depends(get_db)):
     except ValueError:
         budget = math.nan
     budget = min(max(budget, 0.1), 50.0) if math.isfinite(budget) else p["ai_monthly_budget"]
+    stt = form.get("stt_model", "")
     prefs.set_many(
         db,
         {
             "ai_model": model if model in ai.MODELS else p["ai_model"],
+            "ai_stt_model": stt if stt in ai.STT_MODELS else p["ai_stt_model"],
             "ai_daily_limit": _int(form.get("daily_limit"), 1, 200, p["ai_daily_limit"]),
             "ai_monthly_budget": round(budget, 2),
         },

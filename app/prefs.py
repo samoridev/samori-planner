@@ -34,11 +34,14 @@ DEFAULTS: dict[str, Any] = {
     # Backup
     "backup_on": True,
     "backup_time": "03:00",
-    # AI feedback (OpenRouter). See app/ai.py for the models and why these limits.
+    # AI (OpenRouter): feedback, weekly summary, assistant, voice. See app/ai.py.
     "ai_key": "",
     "ai_model": "anthropic/claude-haiku-5.5",
-    "ai_daily_limit": 20,  # requests a day
-    "ai_monthly_budget": 1.0,  # US dollars a calendar month
+    "ai_stt_model": "openai/gpt-4o-mini-transcribe",  # voice to text
+    "ai_daily_limit": 60,  # requests a day, all kinds together
+    "ai_monthly_budget": 1.0,  # US dollars a calendar month: the real cap on spending
+    # Plans
+    "plan_remind_min": 30,  # default reminder for a new plan, minutes before
 }
 
 # Never put these in backups or send them back to the page.

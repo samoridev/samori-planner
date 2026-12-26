@@ -1,0 +1,31 @@
+{# One chat message. Needs: b (assistant.Bubble). #}
+{% from "_icons.html" import icon %}
+{% from "_parts.html" import parts %}
+{% set m = b.msg %}
+<article class="msg {{ m.role }}" id="msg-{{ m.id }}">
+  {% if m.role == "user" %}
+  <div class="bubble">{% for part in b.parts %}<p dir="auto">{{ part.text }}</p>{% endfor %}</div>
+  {% else %}
+  <div class="bubble">
+    {{ parts(b.parts) }}
+    {% if m.actions %}
+    <ul class="acts">
+      {% for a in m.actions %}
+      <li class="act{% if not a.ok %} failed{% endif %}{% if a.undone %} undone{% endif %}">
+        <span class="act-icon">{{ icon("check" if a.ok else "skip", 15) }}</span>
+        <span class="act-text">
+          <span>{{ a.label }}</span>
+          {% if a.title %}<strong dir="auto">{{ a.title }}</strong>{% endif %}
+        </span>
+        {% if a.ok and not a.undone %}
+        <form method="post" action="/app/assistant/{{ m.id }}/undo/{{ loop.index0 }}" hx-post="/app/assistant/{{ m.id }}/undo/{{ loop.index0 }}" hx-target="#msg-{{ m.id }}" hx-swap="outerHTML">
+          <button class="icon-btn sm" type="submit" aria-label="برگرداندن">{{ icon("undo", 16) }}</button>
+        </form>
+        {% elif a.undone %}<span class="act-undone">برگشت</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+</article>

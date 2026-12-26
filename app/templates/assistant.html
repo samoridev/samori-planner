@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% from "_voice.html" import voice_button %}
+{% block title %}دستیار{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">دستیار</p>
+    <h1 class="date">چه کاری برایت انجام بدهم؟</h1>
+  </div>
+</section>
+
+{% if not ai_ready %}
+<section class="card ai-card">
+  <h2 class="card-title">{{ icon("sparkle", 18) }}<span>دستیار هنوز وصل نیست</span></h2>
+  <p class="muted small">برای کار با دستیار و تبدیل صدا به متن، کلید اوپن‌روتر را در تنظیمات وارد کن.</p>
+  <a class="btn" href="/app/settings#ai">رفتن به تنظیمات</a>
+</section>
+{% endif %}
+
+<div class="chat" id="chat" aria-live="polite">
+  {% for b in bubbles %}{% include "partials/assistant_bubble.html" %}{% endfor %}
+</div>
+
+{% if not bubbles %}
+<section class="card examples">
+  <h2 class="card-title">{{ icon("bulb", 18) }}<span>مثلاً بگو</span></h2>
+  <ul class="example-list">
+    {% for ex in examples %}<li><button class="example" type="button" data-fill="ask-text">{{ ex }}</button></li>{% endfor %}
+  </ul>
+  <p class="muted small">دستیار برنامه‌ی تاریخ‌دار با یادآوری می‌سازد، به کارهای یک روز اضافه می‌کند، در دفترچه می‌نویسد و از برنامه‌هایت جواب می‌دهد. هر کاری را که کرد، با یک دکمه برمی‌گردانی.</p>
+</section>
+{% endif %}
+
+<form class="card composer" id="composer" method="post" action="/app/assistant"
+      hx-post="/app/assistant" hx-target="#chat" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
+  <textarea class="input area" id="ask-text" name="text" rows="2" maxlength="2000" dir="auto" required placeholder="بنویس یا ضبط کن..."></textarea>
+  <div class="composer-row">
+    {{ voice_button("ask-text", ai_ready) }}
+    <button class="btn primary send" type="submit"{% if not ai_ready %} disabled{% endif %}>{{ icon("send", 16) }}<span>بفرست</span></button>
+  </div>
+  <p class="thinking">{{ icon("sparkle", 14) }}<span>دارم فکر می‌کنم...</span></p>
+</form>
+
+{% if bubbles %}
+<form class="quiet-action" method="post" action="/app/assistant/clear">
+  <button class="link-btn" type="submit">{{ icon("repeat", 16) }}<span>گفت‌وگوی تازه</span></button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script type="module" src="/app/static/js/compose.js?v={{ version }}"></script>{% endblock %}

@@ -1,0 +1,27 @@
+{# The day's one-off plans on a day page. Needs: events, d. #}
+{% from "_icons.html" import icon %}
+<section class="card agenda" id="agenda">
+  <div class="card-head">
+    <h2 class="card-title">{{ icon("pin", 18) }}<span>برنامه‌ها</span></h2>
+    <a class="pill-link" href="/app/plans?d={{ d.isoformat() }}">{{ icon("plus", 14) }}<span>افزودن</span></a>
+  </div>
+  {% if events %}
+  <ul class="plan-list">
+    {% for e in events %}
+    <li class="plan{% if e.done %} done{% endif %}">
+      <form method="post" action="/app/plans/{{ e.id }}/done" hx-post="/app/plans/{{ e.id }}/done" hx-target="#agenda" hx-swap="outerHTML">
+        <input type="hidden" name="where" value="day">
+        <button class="tick" type="submit" aria-label="{% if e.done %}برگرداندن{% else %}انجام شد{% endif %}">{{ icon("check", 15) }}</button>
+      </form>
+      <div class="plan-text">
+        <span class="plan-time">{{ e.time|t }}{% if e.end_time %} تا {{ e.end_time|t }}{% endif %}</span>
+        <strong dir="auto">{{ e.title }}</strong>
+      </div>
+      {% if e.remind_min is not none and not e.done %}<span class="plan-bell" aria-label="یادآوری دارد">{{ icon("bell", 15) }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted small">برای این روز برنامه‌ای نداری.</p>
+  {% endif %}
+</section>

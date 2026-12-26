@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block title %}برنامه‌ها{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">دفتر</p>
+    <h1 class="date">برنامه‌های پیش رو</h1>
+  </div>
+</section>
+{% include "_notebook_nav.html" %}
+{% include "partials/plans_body.html" %}
+{% endblock %}

@@ -13,7 +13,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import backup, config, planner, prefs, push, telegram
+from app import agenda, backup, config, planner, prefs, push, telegram
 from app.dates import duration_fa, fa_digits, parse_hhmm, time_fa
 from app.db import SessionLocal, utcnow
 from app.models import ACTIVE, DONE, PLANNED, JobRun
@@ -48,7 +48,7 @@ def remaining_today(db: Session, today: date) -> int:
     day = planner.get_day(db, today)
     if day is None:
         return 0
-    blocks = sum(b.status in (PLANNED, ACTIVE) for b in day.blocks)
+    blocks = sum(b.status in (PLANNED, ACTIVE) for b in planner.shown_blocks(day))
     tasks = sum(not t.done for t in day.tasks)
     return blocks + tasks
 
@@ -65,9 +65,9 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
         if _in_window(now, at):
             due.append(Reminder(f"morning:{today}", "صبح بخیر", _morning_text(db, day)))
 
-    if p["remind_blocks"] and not day.is_rest:
+    if p["remind_blocks"]:
         lead = timedelta(minutes=int(p["remind_lead_min"]))
-        for block in day.blocks:
+        for block in planner.shown_blocks(day):
             if block.status != PLANNED:
                 continue
             if _in_window(now, _at(today, block.start_time) - lead):
@@ -75,6 +75,19 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
                 open_tasks = sum(1 for t in day.tasks if t.block_id == block.id and not t.done)
                 body = fa_digits(f"{span}، با {open_tasks} کار") if open_tasks else span
                 due.append(Reminder(f"block:{block.id}", block.title, body))
+
+    tz = config.settings.timezone
+    for event in agenda.reminder_candidates(db, today):
+        at = agenda.remind_at(event, tz)
+        if at is not None and _in_window(now, at):
+            due.append(
+                Reminder(
+                    f"event:{event.id}:{at.strftime('%Y%m%d%H%M')}",  # a new time means a new reminder
+                    event.title,
+                    agenda.reminder_body(event, today),
+                    "/app/plans",
+                )
+            )
 
     for item in planner.routines_for(db, today):
         r = item.routine
@@ -102,17 +115,23 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
 
 
 def _morning_text(db: Session, day) -> str:
+    events = [e for e in agenda.for_day(db, day.date) if not e.done]
+    plans = [f"ساعت {time_fa(e.time)}: {e.title}" for e in events[:4]]
+    blocks = [b for b in planner.shown_blocks(day) if b.status == PLANNED]
     if day.is_rest:
-        return "امروز روز استراحت است. از آن لذت ببر."
-    blocks = [b for b in day.blocks if b.status == PLANNED]
-    if not blocks:
-        return "امروز برنامه‌ای ثبت نشده است."
-    minutes = sum(planner.planned_minutes(b) for b in blocks)
-    first = blocks[0]
-    lines = [
-        f"امروز {len(blocks)} بلوک، {duration_fa(minutes)}.",
-        f"اولی: {first.title}، ساعت {time_fa(first.start_time)}.",
-    ]
+        lines = ["امروز روز استراحت است. از آن لذت ببر."]
+    elif not blocks:
+        lines = ["امروز بلوکی ثبت نشده است."]
+    else:
+        minutes = sum(planner.planned_minutes(b) for b in blocks)
+        first = blocks[0]
+        lines = [
+            f"امروز {len(blocks)} بلوک، {duration_fa(minutes)}.",
+            f"اولی: {first.title}، ساعت {time_fa(first.start_time)}.",
+        ]
+    if plans:
+        lines.append("برنامه‌ها:")
+        lines += plans
     important = [t.title for t in day.tasks if t.important and not t.done][:3]
     if important:
         lines.append("مهم‌ها: " + "، ".join(important))

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, config, prefs, stats, telegram
+from app import ai, config, journal, prefs, stats, telegram
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import AICall, WeekReview
@@ -54,7 +54,7 @@ def _context(db: Session, o: int, **extra) -> dict:
     return ctx
 
 
-def facts(period: stats.Period, s: stats.Stats, review: WeekReview | None) -> dict:
+def facts(period: stats.Period, s: stats.Stats, review: WeekReview | None, journal_facts: dict | None = None) -> dict:
     """The week as plain numbers for the model. Keys are English, my notes are Persian."""
 
     def hours(minutes: int) -> float:
@@ -75,6 +75,8 @@ def facts(period: stats.Period, s: stats.Stats, review: WeekReview | None) -> di
         },
         "weekly_targets": {t.key: {"done": round(t.value, 1), "target": t.target} for t in s.targets},
         "my_notes": {f: (getattr(review, f) if review else "") for f in NOTE_FIELDS},
+        # Only counts and the mood average: the journal's words stay out of the prompt.
+        "journal": journal_facts or {"entries": 0, "average_mood_1_to_5": None},
     }
 
 
@@ -106,7 +108,8 @@ async def make_summary(request: Request, o: int = 0, db: Session = Depends(get_d
     period, s, p = _week(db, o)
     review = _review(db, period)
     try:
-        call, _ = await run_in_threadpool(ai.weekly_summary, db, p, period.start, facts(period, s, review))
+        week_facts = facts(period, s, review, journal.week_facts(db, period.start, period.end))
+        call, _ = await run_in_threadpool(ai.weekly_summary, db, p, period.start, week_facts)
     except ai.AIError as exc:
         if not is_htmx(request):
             return back(f"/app/review?o={o}")

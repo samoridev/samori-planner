@@ -1,14 +1,15 @@
 # SAMORI Daily Planner
 
 A personal iPhone web app that plans a focused 10-hour day, sends reminders on time,
-teaches Python with short exercises that run **inside the phone's browser**, and tracks
-real progress toward an AI Engineer job.
+teaches Python with short exercises that run **inside the phone's browser**, keeps a
+journal and one-off plans, has an AI assistant you can talk to, and tracks real progress
+toward an AI Engineer job.
 
 It is built in public as a portfolio project: small, tested, documented, and deployed on
 my own server at `samori.tech/app` for near-zero monthly cost.
 
-> Status: **all six stages live**: planner, reminders, Python practice, progress, and
-> AI feedback with an eval suite. See the roadmap below.
+> Status: **seven stages live**: planner, reminders, Python practice, progress, AI feedback
+> with an eval suite, and plans, journal and an AI assistant with voice input. See the roadmap below.
 
 <p>
   <img src="docs/today.png" alt="Today: progress ring, current block, timeline" width="240">
@@ -21,8 +22,19 @@ my own server at `samori.tech/app` for near-zero monthly cost.
 - **Today.** The day is a timeline of time blocks (four by default: Python, portfolio,
   job search, freelance). Start, finish, skip or edit a block. Real start and end times
   are recorded. Each block has its own tasks: tick, star, or move one to tomorrow.
-  A progress ring and a "now" card with a live countdown. One rest day a week (any days
-  you pick).
+  A progress ring and a "now" card with a live countdown. Each template block runs on the
+  weekdays you pick (exercise 18:30–20:00 on three days, say). On rest days the work blocks
+  stay out but exercise and the like still show up.
+- **Plans.** One-off things with a date and a time ("tomorrow at 10, the dentist"), each with
+  its own reminder (on time, minutes, hours or a day before) and an "add to iPhone Calendar"
+  button (`.ics` with an alarm, so the phone itself alerts even offline). Without a time,
+  a plan becomes a task on that day. Plans show on their day's page and in the morning summary.
+- **Journal.** A note about the day with an optional mood, typed or **spoken**: the
+  microphone button records on the phone and the server turns the voice into Persian text.
+- **Assistant.** A chat that acts: "tomorrow at ten I have the dentist, remind me an hour
+  before, and add buying bread" becomes a plan with a reminder and a task. It can also move
+  or delete plans, write to the journal, and answer "what do I have tomorrow?". Every action
+  it took is listed under its reply with an undo button. Voice works here too.
 - **Routines.** Daily repeating habits at a set time (exercise, planning tomorrow…),
   on chosen weekdays, each with an optional reminder.
 - **Reminders.** Server-sent Web Push to the locked iPhone: block starts (with lead time),
@@ -42,9 +54,9 @@ my own server at `samori.tech/app` for near-zero monthly cost.
 - **Weekly review.** On Sunday the reminder opens a review of the week: the numbers, three
   short notes of my own, and an optional AI summary (what went well, what to watch, three
   actions for next week) that can be sent to Telegram.
-- **Settings.** Every reminder and its time, routines, the default day template, rest
-  days, weekly targets, practice goal and level, Telegram, AI (model, daily cap, monthly
-  budget, spend so far), and backups.
+- **Settings.** Every reminder and its time, routines, the day template with weekdays per
+  block, rest days, weekly targets, practice goal and level, Telegram, AI (text model, voice
+  model, daily cap, monthly budget, spend so far), and backups.
 - **Backups.** Every night all data is exported to a gzipped JSON file, kept on the server
   (last 14) and sent to a private Telegram chat. A backup can be downloaded at any time.
 
@@ -75,7 +87,8 @@ samori.tech ── Traefik (Coolify proxy) ──┬── /       static market
                                                        │     ├── Web Push (VAPID, pywebpush)
                                                        │     ├── Telegram Bot API (optional copy)
                                                        │     └── nightly backup → disk + Telegram
-                                                       └── OpenRouter (AI feedback, weekly summary)
+                                                       └── OpenRouter (assistant, voice to text,
+                                                                       feedback, weekly summary)
 
 Python exercises run client-side in Pyodide (CPython compiled to WebAssembly) inside a
 module Web Worker, with a 5-second limit. The server never executes submitted code.
@@ -85,19 +98,25 @@ module Web Worker, with a 5-second limit. The server never executes submitted co
 app/
   main.py         app setup: migrations at start-up, security headers, routers, scheduler
   models.py       tables (days, blocks, tasks, routines, progress, push, job runs…)
-  planner.py      day logic: template → day, block actions, tasks, routines, summary
+  planner.py      day logic: template → day (by weekday), block actions, tasks, routines, summary
+  agenda.py       one-off plans: validation, reminders, the .ics file
+  journal.py      journal entries and moods
+  assistant.py    the assistant: prompt with a calendar table, checked actions, undo
   scheduler.py    which reminders are due now; deliver; nightly backup
   practice.py     content loader + spaced repetition + level unlocking
-  ai.py           OpenRouter client: structured output, cache, limits, cost log, language guard
+  ai.py           OpenRouter client: structured output, speech to text, cache, limits,
+                  cost log, language guard
   stats.py        week / month / year periods and their numbers
   backup.py       export / restore all tables as JSON
-  routes/         one file per page: today, practice, progress, review, settings, system
+  routes/         one file per page: today, plans, journal, assistant, practice, progress,
+                  review, settings, system
   content/python/ the exercises (TOML), one file per topic
   migrations/     Alembic
   templates/, static/
 scripts/          check_content, make_password_hash, make_vapid_keys
 evals/            fixed learner submissions + a runner that scores each model's feedback
-tests/            pytest: routes, planner, practice, progress, settings, scheduler, backup, AI, evals
+tests/            pytest: routes, planner, plans, journal, assistant, voice, practice, progress,
+                  settings, scheduler, backup, AI, evals
 ```
 
 ### Decisions
@@ -146,6 +165,25 @@ tests/            pytest: routes, planner, practice, progress, settings, schedul
 - **Prompt injection.** The reference solution is in the prompt so the feedback is accurate,
   but the model is told never to reveal it, whatever the code or its comments say; the
   eval suite has a case that tries exactly that.
+
+### The assistant: the model proposes, the server decides
+
+- **One call per message, structured output.** The answer is `{reply, actions[]}` against a
+  strict schema; an action is one of `add_event`, `update_event`, `delete_event`, `add_task`,
+  `add_journal`. The model never touches the database.
+- **No date arithmetic in the model.** The prompt carries a calendar table (a week back,
+  45 days ahead: ISO date, English weekday, Jalali date), so "Thursday" or "the 10th of Dey"
+  is a lookup, not a calculation. It also gets the plans with their ids, today's and
+  tomorrow's blocks and open tasks, and the last six messages ("move it to five").
+- **Every action is checked** (dates in range, end after start, a plan id that exists, at most
+  eight actions); what fails is shown as failed, not silently dropped. What ran is stored with
+  the message, including the old values of a changed or deleted plan, so each action can be
+  undone.
+- **Voice** goes to OpenRouter's `/audio/transcriptions` (GPT-4o mini Transcribe by default,
+  `language: fa`), about a third of a cent a minute, under the same cap, budget and log. The
+  log keeps the length, not the words. The phone records with `MediaRecorder` (AAC/MP4 on
+  iPhone, Opus/WebM elsewhere); `Permissions-Policy` allows the microphone for this app only.
+- **The weekly review** gets the journal's entry count and average mood, never its text.
 
 ### Persian RTL UI rule
 
@@ -227,7 +265,11 @@ dataset honest: every case must still pass or fail its checks the way it claims.
 6. **AI feedback**: OpenRouter with a cheap model, structured output, cache, daily cap, monthly
    budget and cost log; weekly review with an AI summary; an **eval suite** that scores the
    feedback on 18 fixed submissions ✅
-7. Next: find-the-bug exercises, levels 3–5, and a reply to the evening check-in from Telegram
+7. **Plans, journal and assistant**: template blocks per weekday, one-off plans with reminders
+   and `.ics`, a journal with moods, voice to text, and an assistant that turns what you say
+   into checked, undoable actions ✅
+8. Next: an eval set for the assistant (dates, times, ids), find-the-bug exercises, levels 3–5,
+   and a reply to the evening check-in from Telegram
 
 ## Run locally (Windows, no Docker)
 

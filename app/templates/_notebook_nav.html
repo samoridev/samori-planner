@@ -1,0 +1,5 @@
+{# The two halves of the notebook tab. Needs: section ("plans" or "journal"). #}
+<nav class="segmented two" aria-label="دفتر">
+  <a href="/app/plans"{% if section == "plans" %} class="on" aria-current="page"{% endif %}>برنامه‌ها</a>
+  <a href="/app/journal"{% if section == "journal" %} class="on" aria-current="page"{% endif %}>دفترچه</a>
+</nav>

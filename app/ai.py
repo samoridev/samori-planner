@@ -1,4 +1,5 @@
-"""AI feedback through OpenRouter, with hard limits on cost.
+"""AI through OpenRouter (exercise feedback, weekly summary, the assistant, voice to text),
+with hard limits on cost.
 
 How one request works:
 1. Build the prompt and a cache key. The same code for the same exercise is answered
@@ -14,7 +15,12 @@ How one request works:
 
 The key is set in Settings, stored on the server, never sent back to the page and
 never included in backups.
+
+Voice notes go to OpenRouter's speech-to-text endpoint with the same limits and log;
+the transcript itself is not stored in the log.
 """
+
+import base64
 
 import hashlib
 import json
@@ -39,8 +45,10 @@ from app.practice import Exercise, Part
 log = logging.getLogger(__name__)
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
+STT_URL = "https://openrouter.ai/api/v1/audio/transcriptions"
 KEY_URL = "https://openrouter.ai/api/v1/key"
 TIMEOUT = 45  # seconds
+STT_TIMEOUT = 70  # providers stop after 60 seconds of work
 
 
 @dataclass(frozen=True)
@@ -64,6 +72,39 @@ MODELS = {
 DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 
 
+@dataclass(frozen=True)
+class SpeechModel:
+    id: str
+    name: str
+    cents_per_minute: float  # about, from OpenRouter's prices in December 2026
+
+
+# Speech to text models that know Persian. A one-minute voice note costs a fraction of a cent.
+STT_MODELS = {
+    m.id: m
+    for m in (
+        SpeechModel("openai/gpt-4o-mini-transcribe", "GPT-4o mini Transcribe", 0.3),
+        SpeechModel("elevenlabs/scribe-v3", "ElevenLabs Scribe v3", 0.33),
+        SpeechModel("openai/whisper-large-v3-turbo", "Whisper Large v3 Turbo", 0.02),
+    )
+}
+DEFAULT_STT_MODEL = "openai/gpt-4o-mini-transcribe"
+# What the phone's recorder produces -> the format name OpenRouter expects.
+AUDIO_FORMATS = {
+    "audio/mp4": "m4a",  # Safari on iPhone
+    "audio/x-m4a": "m4a",
+    "audio/m4a": "m4a",
+    "audio/aac": "aac",
+    "audio/webm": "webm",  # Chrome
+    "audio/ogg": "ogg",  # Firefox
+    "audio/mpeg": "mp3",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/flac": "flac",
+}
+MAX_AUDIO_BYTES = 8 * 1024 * 1024  # about eight minutes of iPhone voice
+
+
 class AIError(Exception):
     """A problem to show to the user. The message is Persian."""
 
@@ -74,6 +115,14 @@ def ready(p: dict) -> bool:
 
 def model_for(p: dict) -> Model:
     return MODELS.get(p.get("ai_model", ""), MODELS[DEFAULT_MODEL])
+
+
+def speech_model_for(p: dict) -> SpeechModel:
+    return STT_MODELS.get(p.get("ai_stt_model", ""), STT_MODELS[DEFAULT_STT_MODEL])
+
+
+def audio_format(content_type: str) -> str | None:
+    return AUDIO_FORMATS.get((content_type or "").split(";")[0].strip().lower())
 
 
 # ---------- Talking to OpenRouter ----------
@@ -134,26 +183,14 @@ def _parse_json(content: str) -> dict:
     return data
 
 
-def chat(key: str, model: Model, system: str, user: str, schema_name: str, schema: dict,
-         max_tokens: int = 900) -> Reply:
-    """One chat request that must answer with JSON matching the schema."""
-    body = {
-        "model": model.id,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {"name": schema_name, "strict": True, "schema": schema},
-        },
-        "reasoning": {"effort": "none"},
-        "max_tokens": max_tokens,
-        "provider": {"require_parameters": True, "data_collection": "deny"},
-    }
+def _send(url: str, key: str, body: dict, timeout: int) -> tuple[dict, int]:
+    """POST JSON with one retry on a busy or failing server. Returns the answer and latency."""
     headers = {"Authorization": f"Bearer {key}"}
     start = time.monotonic()
     res = None
     for attempt in (1, 2):
         try:
-            res = _post(API_URL, json=body, headers=headers, timeout=TIMEOUT)
+            res = _post(url, json=body, headers=headers, timeout=timeout)
         except requests.RequestException as exc:
             log.warning("OpenRouter request failed (%s), attempt %d", type(exc).__name__, attempt)
             res = None
@@ -168,11 +205,30 @@ def chat(key: str, model: Model, system: str, user: str, schema_name: str, schem
         raise AIError(UNAVAILABLE)
     if res.status_code != 200:
         raise AIError(HTTP_ERRORS.get(res.status_code, UNAVAILABLE))
-
     try:
         payload = res.json()
     except ValueError:
         raise AIError(UNAVAILABLE) from None
+    if not isinstance(payload, dict):
+        raise AIError(UNAVAILABLE)
+    return payload, latency
+
+
+def chat(key: str, model: Model, system: str, user: str, schema_name: str, schema: dict,
+         max_tokens: int = 900) -> Reply:
+    """One chat request that must answer with JSON matching the schema."""
+    body = {
+        "model": model.id,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+        },
+        "reasoning": {"effort": "none"},
+        "max_tokens": max_tokens,
+        "provider": {"require_parameters": True, "data_collection": "deny"},
+    }
+    payload, latency = _send(API_URL, key, body, TIMEOUT)
     choices = payload.get("choices") or []
     if not choices or choices[0].get("error"):
         raise AIError(UNAVAILABLE)
@@ -187,6 +243,39 @@ def chat(key: str, model: Model, system: str, user: str, schema_name: str, schem
     except AIError as exc:
         raise PaidError(str(exc), reply) from None
     return reply
+
+
+@dataclass
+class Transcript:
+    text: str
+    seconds: float
+    cost: float
+    latency_ms: int
+
+
+# Context for the recognizer (OpenAI models use it; others ignore it).
+STT_PROMPT = "یادداشت روزانه و برنامه‌ریزی کارها به فارسی. پایتون، لینکدین، فریلنس، نمونه‌کار."
+
+
+def transcribe(key: str, model: SpeechModel, audio: bytes, fmt: str) -> Transcript:
+    body = {
+        "model": model.id,
+        "input_audio": {"data": base64.b64encode(audio).decode("ascii"), "format": fmt},
+        "language": "fa",
+        "prompt": STT_PROMPT,
+        "temperature": 0,
+        "provider": {"data_collection": "deny"},
+    }
+    payload, latency = _send(STT_URL, key, body, STT_TIMEOUT)
+    usage = payload.get("usage") or {}
+    text = payload.get("text")
+    if not isinstance(text, str):
+        raise AIError(UNAVAILABLE)
+    seconds = float(usage.get("seconds") or 0)
+    cost = usage.get("cost")
+    if cost is None:  # estimate from the listed price
+        cost = seconds / 60 * model.cents_per_minute / 100
+    return Transcript(text.strip(), seconds, float(cost), latency)
 
 
 def check_key(key: str) -> dict:
@@ -295,17 +384,22 @@ def cache_key(*pieces: str) -> str:
     return hashlib.sha256("\x1f".join(pieces).encode()).hexdigest()
 
 
-def _ask(db: Session, p: dict, *, purpose: str, subject: str, key: str, version: str, system: str,
-         user: str, schema_name: str, schema: dict, validate: Callable[[dict], dict],
-         count_fixes: Callable[[dict], int], max_tokens: int = 900) -> tuple[AICall, bool]:
+NOT_CONNECTED = "هوش مصنوعی هنوز وصل نیست. کلیدش را در تنظیمات وارد کن."
+
+
+def ask(db: Session, p: dict, *, purpose: str, subject: str, key: str, version: str, system: str,
+        user: str, schema_name: str, schema: dict, validate: Callable[[dict], dict],
+        count_fixes: Callable[[dict], int], max_tokens: int = 900,
+        use_cache: bool = True) -> tuple[AICall, bool]:
     """Answer from the cache, or check the limits, call the model and log the call."""
-    hit = db.scalar(
-        select(AICall).where(AICall.cache_key == key, AICall.ok).order_by(AICall.id.desc()).limit(1)
-    )
-    if hit is not None:
-        return hit, True
+    if use_cache:
+        hit = db.scalar(
+            select(AICall).where(AICall.cache_key == key, AICall.ok).order_by(AICall.id.desc()).limit(1)
+        )
+        if hit is not None:
+            return hit, True
     if not ready(p):
-        raise AIError("هوش مصنوعی هنوز وصل نیست. کلیدش را در تنظیمات وارد کن.")
+        raise AIError(NOT_CONNECTED)
     check_limits(db, p)
 
     model = model_for(p)
@@ -342,6 +436,36 @@ def _fill(call: AICall, reply: Reply) -> None:
     call.output_tokens = reply.output_tokens
     call.cost = reply.cost
     call.latency_ms = reply.latency_ms
+
+
+def voice_to_text(db: Session, p: dict, audio: bytes, content_type: str) -> str:
+    """Turn a voice note into Persian text, within the same limits and log as every AI call."""
+    fmt = audio_format(content_type)
+    if fmt is None:
+        raise AIError("این نوع فایل صوتی پشتیبانی نمی‌شود.")
+    if not audio:
+        raise AIError("صدایی ضبط نشد. دوباره امتحان کن.")
+    if len(audio) > MAX_AUDIO_BYTES:
+        raise AIError("صدا خیلی طولانی است. حداکثر چند دقیقه ضبط کن.")
+    if not ready(p):
+        raise AIError(NOT_CONNECTED)
+    check_limits(db, p)
+    model = speech_model_for(p)
+    call = AICall(purpose="voice", model=model.id, prompt_version="stt-1", subject=fmt)
+    db.add(call)
+    try:
+        result = transcribe(p["ai_key"], model, audio, fmt)
+    except AIError as exc:
+        call.error = str(exc)
+        db.commit()
+        raise
+    call.ok = True
+    call.cost, call.latency_ms = result.cost, result.latency_ms
+    call.result = {"seconds": result.seconds, "chars": len(result.text)}  # not the words themselves
+    db.commit()
+    if not result.text:
+        raise AIError("حرفی شنیده نشد. نزدیک‌تر به گوشی و کمی بلندتر حرف بزن.")
+    return result.text
 
 
 def _text(value, limit: int = 600) -> str:
@@ -495,7 +619,7 @@ def feedback(db: Session, p: dict, ex: Exercise, code: str, checks: list[tuple[s
              output: str = "", error: str = "") -> FeedbackView:
     model = model_for(p)
     key = cache_key(FEEDBACK_VERSION, model.id, ex.id, normalize_code(code))
-    call, cached = _ask(
+    call, cached = ask(
         db, p, purpose="feedback", subject=ex.id, key=key, version=FEEDBACK_VERSION,
         system=FEEDBACK_SYSTEM, user=feedback_prompt(ex, code, checks, output, error),
         schema_name="exercise_feedback", schema=FEEDBACK_SCHEMA,
@@ -584,7 +708,7 @@ def weekly_summary(db: Session, p: dict, week_start: date, facts: dict) -> tuple
     model = model_for(p)
     facts_json = json.dumps(facts, ensure_ascii=False, sort_keys=True, indent=1)
     key = cache_key(WEEKLY_VERSION, model.id, week_start.isoformat(), facts_json)
-    return _ask(
+    return ask(
         db, p, purpose="weekly", subject=week_start.isoformat(), key=key, version=WEEKLY_VERSION,
         system=WEEKLY_SYSTEM, user=f"This week, as JSON:\n{facts_json}",
         schema_name="weekly_review", schema=WEEKLY_SCHEMA,

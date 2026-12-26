@@ -18,11 +18,14 @@ from app import config, prefs
 from app.db import UTCDateTime, utcnow
 from app.models import (
     AICall,
+    AssistantMessage,
     Attempt,
     Block,
     Counter,
     Day,
+    Event,
     ExerciseProgress,
+    JournalEntry,
     Pref,
     Routine,
     RoutineCheck,
@@ -37,7 +40,7 @@ KEEP = 14
 # Parents before children, so a restore never breaks a foreign key.
 MODELS = [
     Pref, TemplateBlock, Day, Block, Task, Routine, RoutineCheck, ExerciseProgress, Attempt, Counter,
-    AICall, WeekReview,
+    AICall, WeekReview, Event, JournalEntry, AssistantMessage,
 ]
 
 

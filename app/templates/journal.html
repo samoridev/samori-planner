@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% from "_voice.html" import voice_button %}
+{% block title %}دفترچه{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">دفتر</p>
+    <h1 class="date">امروز چه گذشت؟</h1>
+  </div>
+</section>
+{% include "_notebook_nav.html" %}
+
+<section class="card journal-write">
+  <form class="journal-form" method="post" action="/app/journal" data-draft="journal-new"{% if saved %} data-draft-saved{% endif %}>
+    <label class="field"><span class="field-label">روز</span>
+      <select class="input" name="date">{% for value, label in date_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <div class="field"><span class="field-label">حالم</span>
+      <div class="day-chips mood-chips">{% for n, label in moods.items() %}<label class="chip-check"><input type="radio" name="mood" value="{{ n }}"><span>{{ label }}</span></label>{% endfor %}</div></div>
+    <label class="field"><span class="field-label">یادداشت</span>
+      <textarea class="input area tall" id="journal-text" name="text" rows="7" maxlength="8000" dir="auto" required placeholder="چه کار کردی، چه یاد گرفتی، چه حسی داری..."></textarea></label>
+    {{ voice_button("journal-text", voice_ready) }}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if saved %}<p class="note ok" role="status">ذخیره شد.</p>{% endif %}
+    <button class="btn primary wide" type="submit">ذخیره در دفترچه</button>
+  </form>
+</section>
+
+{% for entry in entries %}
+<article class="card entry" id="entry-{{ entry.id }}">
+  <div class="card-head">
+    <div class="entry-head">
+      <strong>{{ entry.date|jalali }}</strong>
+      <small class="muted small">ساعت {{ entry.created_at|clock }}</small>
+    </div>
+    {% if entry.mood %}<span class="kind-chip mood m{{ entry.mood }}">{{ moods[entry.mood] }}</span>{% endif %}
+  </div>
+  <div class="entry-text">{% for line in entry.text.splitlines() %}{% if line.strip() %}<p dir="auto">{{ line }}</p>{% endif %}{% endfor %}</div>
+  <details class="edit-item">
+    <summary>{{ icon("edit", 16) }}<span>ویرایش</span></summary>
+    <form class="form-grid" method="post" action="/app/journal/{{ entry.id }}">
+      <label class="field wide"><span class="field-label">روز</span>
+        <select class="input" name="date">{% for value, label in entry_dates(entry.date) %}<option value="{{ value }}"{% if value == entry.date.isoformat() %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="field wide"><span class="field-label">حالم</span>
+        <div class="day-chips mood-chips">{% for n, label in moods.items() %}<label class="chip-check"><input type="radio" name="mood" value="{{ n }}"{% if n == entry.mood %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
+      <label class="field wide"><span class="field-label">یادداشت</span>
+        <textarea class="input area tall" name="text" rows="6" maxlength="8000" dir="auto" required>{{ entry.text }}</textarea></label>
+      <div class="actions wide">
+        <button class="btn primary" type="submit">ذخیره</button>
+        <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+      </div>
+    </form>
+  </details>
+</article>
+{% else %}
+<section class="card empty">
+  <p class="empty-title">دفترچه هنوز خالی است.</p>
+  <p class="muted small">هر شب چند خط کافی است. بعداً در مرور هفتگی به کارت می‌آید.</p>
+</section>
+{% endfor %}
+
+{% if more or page %}
+<nav class="period-nav">
+  {% if page %}<a class="pill-link" href="/app/journal?page={{ page - 1 }}">تازه‌تر</a>{% else %}<span></span>{% endif %}
+  {% if more %}<a class="pill-link" href="/app/journal?page={{ page + 1 }}">قدیمی‌تر</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script type="module" src="/app/static/js/compose.js?v={{ version }}"></script>{% endblock %}

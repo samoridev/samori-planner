@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import config, db, planner, push, scheduler
-from app.routes import practice, progress, review, settings_page, system, today
+from app.routes import assistant, journal, plans, practice, progress, review, settings_page, system, today
 from app.web import BASE_DIR
 
 STATIC_DIR = BASE_DIR / "static"
@@ -42,7 +42,8 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    # The microphone is allowed for this app only: voice notes in the journal and the assistant.
+    "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
 }
 if config.settings.cookie_secure:  # production: HTTPS only, same rule as the main site
     SECURITY_HEADERS["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -95,5 +96,5 @@ app.add_middleware(
 )
 
 app.mount("/app/static", StaticFiles(directory=STATIC_DIR), name="static")
-for module in (system, today, practice, progress, review, settings_page):
+for module in (system, today, plans, journal, assistant, practice, progress, review, settings_page):
     app.include_router(module.router)

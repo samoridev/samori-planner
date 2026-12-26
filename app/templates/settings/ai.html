@@ -8,9 +8,13 @@
       <div class="row"><span class="row-text"><strong>این ماه</strong><small>{{ ai_usage.month_calls|fa }} درخواست، {{ ai_usage.month_cost|money }} از بودجه‌ی {{ p.ai_monthly_budget|money }}</small></span></div>
     </div>
     <form class="form-grid" method="post" action="/app/settings/ai/options" hx-post="/app/settings/ai/options" hx-target="#ai" hx-swap="outerHTML">
-      <label class="field wide"><span class="field-label">مدل</span>
+      <label class="field wide"><span class="field-label">مدل متن</span>
         <select class="input" name="model" dir="ltr">
           {% for m in ai_models %}<option value="{{ m.id }}"{% if m.id == p.ai_model %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
+        </select></label>
+      <label class="field wide"><span class="field-label">مدل تبدیل صدا به متن</span>
+        <select class="input" name="stt_model" dir="ltr">
+          {% for m in stt_models %}<option value="{{ m.id }}"{% if m.id == p.ai_stt_model %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
         </select></label>
       <label class="field"><span class="field-label">سقف روزانه، درخواست</span>
         <input class="input" type="number" name="daily_limit" min="1" max="200" value="{{ p.ai_daily_limit }}" required dir="ltr"></label>
@@ -22,13 +26,14 @@
       <button class="btn danger" type="submit">قطع اتصال</button>
     </form>
   {% else %}
-    <p class="muted small">با وصل کردن سرویس اوپن‌روتر، روی تمرین‌های کدنویسی بازخورد می‌گیری و مرور هفتگی‌ات جمع‌بندی می‌شود. هر بازخورد کمتر از یک‌دهم سنت هزینه دارد. سقف روزانه و بودجه‌ی ماهانه جلوی خرج اضافه را می‌گیرند.</p>
+    <p class="muted small">با وصل کردن سرویس اوپن‌روتر، دستیار کار می‌کند، صدایت به متن تبدیل می‌شود، روی تمرین‌های کدنویسی بازخورد می‌گیری و مرور هفتگی‌ات جمع‌بندی می‌شود.</p>
+    <p class="muted small">هر پیام به دستیار یا هر بازخورد کمتر از یک‌دهم سنت هزینه دارد، و هر دقیقه صدا حدود سه‌دهم سنت. سقف روزانه و بودجه‌ی ماهانه جلوی خرج اضافه را می‌گیرند.</p>
     <form class="form-grid" method="post" action="/app/settings/ai" hx-post="/app/settings/ai" hx-target="#ai" hx-swap="outerHTML">
       <label class="field wide"><span class="field-label">کلید اوپن‌روتر</span>
         <input class="input" type="password" name="key" autocomplete="off" required dir="ltr"></label>
       <button class="btn primary wide" type="submit">{{ icon("sparkle", 16) }}<span>بررسی و وصل کن</span></button>
     </form>
   {% endif %}
-  <p class="muted small">کد تمرین‌ها و یادداشت‌های مرور هفتگی فقط به ارائه‌دهنده‌هایی فرستاده می‌شود که داده را نگه نمی‌دارند و با آن مدل آموزش نمی‌دهند. کلید روی سرور می‌ماند و در پشتیبان‌ها نیست.</p>
+  <p class="muted small">پیام‌ها، صدا، کد تمرین‌ها و یادداشت‌های مرور هفتگی فقط به ارائه‌دهنده‌هایی فرستاده می‌شود که داده را نگه نمی‌دارند و با آن مدل آموزش نمی‌دهند. کلید روی سرور می‌ماند و در پشتیبان‌ها نیست.</p>
   {% include "settings/_note.html" %}
 </section>

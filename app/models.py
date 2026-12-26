@@ -1,10 +1,13 @@
 """Database tables.
 
 Planner:   template_blocks -> days -> blocks, tasks
+Agenda:    events (one-off plans with a date, a time and a reminder)
+Journal:   journal_entries
 Habits:    routines, routine_checks
 Practice:  exercise_progress, attempts (the exercises themselves are files in app/content)
 Progress:  counters (job applications, posts, messages...), week_reviews
-AI:        ai_calls (every paid request: tokens, cost, answer; also the answer cache)
+AI:        ai_calls (every paid request: tokens, cost, answer; also the answer cache),
+           assistant_messages (the chat with the assistant and what it did)
 System:    prefs, push_subscriptions, job_runs
 """
 
@@ -17,8 +20,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base, UTCDateTime, utcnow
 
 # Block kinds. The code is used for colors and statistics; the title is free text.
-KINDS = ("python", "portfolio", "jobs", "freelance", "other")
+KINDS = ("python", "portfolio", "jobs", "freelance", "health", "other")
 CODING_KINDS = ("python", "portfolio")  # counted as "hours of my own coding"
+# Work blocks are left out on rest days; the others (exercise, say) still happen then.
+WORK_KINDS = ("python", "portfolio", "jobs", "freelance")
 
 # Block status
 PLANNED, ACTIVE, DONE, SKIPPED = "planned", "active", "done", "skipped"
@@ -33,7 +38,7 @@ class Pref(Base):
 
 
 class TemplateBlock(Base):
-    """A block of the default work day. New days are copied from these."""
+    """A block of the default day. New days are copied from the blocks set for their weekday."""
 
     __tablename__ = "template_blocks"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -41,6 +46,11 @@ class TemplateBlock(Base):
     kind: Mapped[str] = mapped_column(String(20), default="other")
     start_time: Mapped[dt.time] = mapped_column(Time)
     end_time: Mapped[dt.time] = mapped_column(Time)
+    # Same bits as Routine.weekdays: bit 0 is Monday ... bit 6 is Sunday. 127 = every day.
+    weekdays: Mapped[int] = mapped_column(Integer, default=127, server_default="127")
+
+    def runs_on(self, day: dt.date) -> bool:
+        return bool(self.weekdays & (1 << day.weekday()))
 
 
 class Day(Base):
@@ -182,14 +192,52 @@ class WeekReview(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
+class Event(Base):
+    """A one-off plan: an appointment or something to do at a set date and time."""
+
+    __tablename__ = "events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date, index=True)
+    time: Mapped[dt.time] = mapped_column(Time)
+    end_time: Mapped[dt.time | None] = mapped_column(Time)
+    title: Mapped[str] = mapped_column(String(120))
+    note: Mapped[str] = mapped_column(Text, default="")
+    remind_min: Mapped[int | None] = mapped_column(Integer)  # minutes before; None = no reminder
+    done: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(12), default="form")  # "form" or "assistant"
+    created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    mood: Mapped[int | None] = mapped_column(Integer)  # 1 (hard) ... 5 (great), optional
+    created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class AssistantMessage(Base):
+    """One message in the chat with the assistant. Assistant messages keep what they did."""
+
+    __tablename__ = "assistant_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    role: Mapped[str] = mapped_column(String(10))  # "user" or "assistant"
+    text: Mapped[str] = mapped_column(Text, default="")
+    actions: Mapped[Any | None] = mapped_column(JSON)  # see app/assistant.py
+    call_id: Mapped[int | None] = mapped_column(Integer)  # the ai_calls row
+
+
 class AICall(Base):
     """One request to the AI model. Used for cost control, as a cache, and for review."""
 
     __tablename__ = "ai_calls"
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
-    purpose: Mapped[str] = mapped_column(String(20))  # "feedback" or "weekly"
-    subject: Mapped[str] = mapped_column(String(80), default="")  # exercise id or week start
+    purpose: Mapped[str] = mapped_column(String(20))  # "feedback", "weekly", "assistant" or "voice"
+    subject: Mapped[str] = mapped_column(String(80), default="")  # exercise id, week start...
     cache_key: Mapped[str] = mapped_column(String(64), default="", index=True)
     model: Mapped[str] = mapped_column(String(80))
     prompt_version: Mapped[str] = mapped_column(String(20))

@@ -22,6 +22,7 @@ env.filters["jalali"] = dates.jalali_label
 env.filters["jshort"] = dates.jalali_short
 env.filters["greg"] = dates.gregorian_label
 env.filters["money"] = dates.money_fa
+env.filters["clock"] = lambda value: dates.time_fa(value.astimezone(config.settings.timezone).time())
 env.globals.update(
     version=config.settings.version,
     kind_labels=planner.KIND_LABELS,

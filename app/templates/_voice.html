@@ -1,0 +1,9 @@
+{# A microphone button that types what you say into a text field.
+   Usage: {% from "_voice.html" import voice_button %} {{ voice_button("field-id", ready) }} #}
+{% from "_icons.html" import icon %}
+{% macro voice_button(target, ready) -%}
+<div class="voice" data-voice-target="{{ target }}"{% if not ready %} data-off{% endif %}>
+  <button class="btn voice-btn" type="button"{% if not ready %} disabled{% endif %}>{{ icon("mic", 18) }}<span class="voice-label">ضبط صدا</span></button>
+  <span class="voice-status" role="status" aria-live="polite">{% if not ready %}برای تبدیل صدا به متن، هوش مصنوعی را در تنظیمات وصل کن.{% endif %}</span>
+</div>
+{%- endmacro %}

@@ -78,7 +78,7 @@ def test_routines_add_edit_delete(auth, db):
 
 
 def test_template_and_rest_days(auth, db):
-    auth.post("/app/settings/template", data={"title": "ورزش", "kind": "other", "start": "07:00", "end": "07:30"}, headers=HX)
+    auth.post("/app/settings/template", data={"title": "ورزش", "kind": "health", "start": "07:00", "end": "07:30", "days": ["0", "2", "4"]}, headers=HX)
     assert db.scalars(select(TemplateBlock).where(TemplateBlock.title == "ورزش")).one()
     res = auth.post("/app/settings/rest-days", data={"days": ["4", "5"]}, headers=HX)
     assert "ذخیره شد" in res.text

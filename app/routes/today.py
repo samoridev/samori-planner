@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app import config, dates, planner, practice, prefs
+from app import agenda, config, dates, planner, practice, prefs
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import DONE, Block, Day, Routine, Task
@@ -66,6 +66,7 @@ def _common(db: Session, day: Day | None, d: date) -> dict:
         "is_past": d < now.date(),
         "now": now,
         "summary": planner.summarize(day, now) if day else None,
+        "blocks": planner.shown_blocks(day) if day else [],
         "groups": _tasks_by_block(day),
         "url": day_url(d),
     }
@@ -87,6 +88,7 @@ def day_page(request: Request, db: Session, d: date):
         prev_week=day_url(d - timedelta(days=7)),
         next_week=day_url(d + timedelta(days=7)),
         routines=planner.routines_for(db, d),
+        events=agenda.for_day(db, d),
         kinds=planner.KIND_LABELS,
         practice={
             "next": next_ex,

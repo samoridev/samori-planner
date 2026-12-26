@@ -30,6 +30,8 @@
   <a class="week-nav" href="{{ next_week }}" aria-label="هفته‌ی بعد">{{ icon("chev-l", 18) }}</a>
 </nav>
 
+{% if events %}{% include "partials/agenda_card.html" %}{% endif %}
+
 {% if day is none %}
   <section class="card empty">
     <p class="empty-title">برای این روز برنامه‌ای ثبت نشده است.</p>
@@ -48,12 +50,18 @@
       <button class="btn" type="submit">برنامه‌ی کاری بچین</button>
     </form>
   </section>
+  {% if blocks %}
+  {% include "partials/now_card.html" %}
+  <section class="timeline" id="timeline" aria-label="بلوک‌های روز">
+    {% for block in blocks %}{% include "partials/block.html" %}{% endfor %}
+  </section>
+  {% endif %}
 
 {% else %}
   {% include "partials/now_card.html" %}
 
   <section class="timeline" id="timeline" aria-label="بلوک‌های روز">
-    {% for block in day.blocks %}
+    {% for block in blocks %}
       {% include "partials/block.html" %}
     {% else %}
       <div class="card empty"><p class="muted">هنوز بلوکی برای این روز نیست.</p></div>
@@ -76,7 +84,7 @@
   </details>
 {% endif %}
 
-{% if day and not day.is_rest %}
+{% if day and (not day.is_rest or groups.get(None)) %}
 <section class="card">
   <div class="card-head">
     <h2 class="card-title">کارهای دیگر</h2>
@@ -108,11 +116,16 @@
 </a>
 {% endif %}
 
-{% if day and not day.is_rest %}
-<form class="quiet-action" method="post" action="/app/day/{{ d.isoformat() }}/rest">
-  <input type="hidden" name="rest" value="1">
-  <button class="link-btn" type="submit">{{ icon("moon", 16) }}<span>این روز را استراحت کن</span></button>
-</form>
+{% if not is_past %}
+<div class="quiet-action">
+  {% if not events %}<a class="link-btn" href="/app/plans?d={{ d.isoformat() }}">{{ icon("pin", 16) }}<span>برنامه‌ای برای این روز بگذار</span></a>{% endif %}
+  {% if day and not day.is_rest %}
+  <form method="post" action="/app/day/{{ d.isoformat() }}/rest">
+    <input type="hidden" name="rest" value="1">
+    <button class="link-btn" type="submit">{{ icon("moon", 16) }}<span>این روز را استراحت کن</span></button>
+  </form>
+  {% endif %}
+</div>
 {% endif %}
 
 <div class="install-hint card" id="install-card" hidden>

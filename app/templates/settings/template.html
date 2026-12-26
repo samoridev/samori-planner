@@ -1,14 +1,14 @@
 {% from "_icons.html" import icon %}
 <section class="card set" id="template">
-  <h2 class="set-title">الگوی روز کاری</h2>
-  <p class="muted small">هر روز تازه از روی این بلوک‌ها ساخته می‌شود. تغییرها روی روزهایی که از قبل ساخته شده‌اند اثری ندارند.</p>
+  <h2 class="set-title">الگوی روز</h2>
+  <p class="muted small">هر روز تازه از روی بلوک‌هایی ساخته می‌شود که برای همان روز هفته انتخاب شده‌اند. مثلاً ورزش را فقط برای سه روز بگذار. تغییرها روی روزهایی که از قبل ساخته شده‌اند اثری ندارند.</p>
   <ul class="edit-list">
     {% for b in template %}
     <li class="k-{{ b.kind }}">
       <details class="edit-item">
         <summary>
           <span class="kind-dot"></span>
-          <span class="edit-sum"><strong>{{ b.title }}</strong><small>{{ b.start_time|t }} تا {{ b.end_time|t }}</small></span>
+          <span class="edit-sum"><strong>{{ b.title }}</strong><small>{{ b.start_time|t }} تا {{ b.end_time|t }}، {% set days = mask_days(b.weekdays) %}{% if days|length == 7 %}هر روز{% else %}{% for wd in week_order if wd in days %}{{ weekday_letters[wd] }}{% if not loop.last %} {% endif %}{% endfor %}{% endif %}</small></span>
           {{ icon("edit", 16) }}
         </summary>
         <form class="form-grid" method="post" action="/app/settings/template/{{ b.id }}" hx-post="/app/settings/template/{{ b.id }}" hx-target="#template" hx-swap="outerHTML">
@@ -17,6 +17,8 @@
           <label class="field"><span class="field-label">پایان</span><input class="input" type="time" name="end" value="{{ b.end_time|hhmm }}" required></label>
           <label class="field wide"><span class="field-label">نوع</span>
             <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}"{% if k == b.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <div class="field wide"><span class="field-label">روزها</span>
+            <div class="day-chips">{% set days = mask_days(b.weekdays) %}{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in days %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div></div>
           <div class="actions wide">
             <button class="btn primary" type="submit">ذخیره</button>
             <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
@@ -34,12 +36,15 @@
       <label class="field"><span class="field-label">پایان</span><input class="input" type="time" name="end" value="09:00" required></label>
       <label class="field wide"><span class="field-label">نوع</span>
         <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <div class="field wide"><span class="field-label">روزها</span>
+        <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}" checked><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div></div>
       <button class="btn primary wide" type="submit">افزودن</button>
     </form>
   </details>
 
   <form class="rest-form" method="post" action="/app/settings/rest-days" hx-post="/app/settings/rest-days" hx-target="#template" hx-swap="outerHTML">
     <span class="field-label">روز استراحت</span>
+    <span class="muted small">در روز استراحت، بلوک‌های کاری نمی‌آیند؛ بلوک‌های ورزش و سلامتی و دیگر سر جایشان می‌مانند.</span>
     <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in p.rest_days %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div>
     <button class="btn" type="submit">ذخیره‌ی روز استراحت</button>
   </form>
