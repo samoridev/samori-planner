@@ -1,0 +1,19 @@
+{
+  "id": "/app/",
+  "name": "برنامه‌ی روزانه",
+  "short_name": "برنامه",
+  "description": "برنامه‌ی روزانه، یادآورها و تمرین پایتون",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06231a",
+  "theme_color": "#06231a",
+  "icons": [
+    { "src": "/app/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

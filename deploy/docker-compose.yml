@@ -1,0 +1,41 @@
+# The app on the VPS, in /opt/samori-app (code in /opt/samori-app/src).
+# Traefik from Coolify (container coolify-proxy) already serves samori.tech and n8n;
+# this only adds a route for https://samori.tech/app. Nothing of the main site,
+# n8n or Coolify is changed. Secrets come from /opt/samori-app/.env (never in git).
+#
+# Run through deploy.sh, which passes --project-directory /opt/samori-app.
+name: samori-app
+
+services:
+  app:
+    build: ./src
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      APP_VERSION: ${APP_VERSION:-dev}
+    volumes:
+      - data:/data
+    networks: [proxy]
+    mem_limit: 256m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      # Exactly /app and /app/... (a bare PathPrefix(`/app`) would also catch the
+      # main site's /apple-touch-icon.png).
+      - traefik.http.routers.samori-app.rule=Host(`samori.tech`) && (Path(`/app`) || PathPrefix(`/app/`))
+      - traefik.http.routers.samori-app.priority=1000
+      - traefik.http.routers.samori-app.entrypoints=https
+      - traefik.http.routers.samori-app.tls=true
+      - traefik.http.routers.samori-app.tls.certresolver=letsencrypt
+      - traefik.http.routers.samori-app.service=samori-app
+      - traefik.http.services.samori-app.loadbalancer.server.port=8000
+      # Plain http://samori.tech/app is sent to https by the main site's own router.
+
+volumes:
+  data:
+
+networks:
+  proxy:
+    external: true
+    name: coolify
