@@ -1,0 +1,15 @@
+<section class="card set" id="practice">
+  <h2 class="set-title">تمرین پایتون</h2>
+  <form method="post" action="/app/settings/practice" hx-post="/app/settings/practice" hx-target="#practice" hx-swap="outerHTML">
+    <div class="rows">
+      <label class="row"><span class="row-text"><strong>هدف روزانه</strong><small>تعداد تمرین در روز</small></span>
+        <input class="input compact num" type="number" inputmode="numeric" min="1" max="20" name="practice_goal" value="{{ p.practice_goal }}" dir="ltr"></label>
+      <label class="row"><span class="row-text"><strong>سطح شروع</strong><small>سطح‌های پایین‌تر از این همیشه بازند.</small></span>
+        <select class="input compact" name="start_level">{% for lv in levels %}<option value="{{ lv.n }}"{% if p.start_level == lv.n %} selected{% endif %}>سطح {{ lv.n|fa }}</option>{% endfor %}</select></label>
+      <label class="row"><span class="row-text"><strong>همه‌ی سطح‌ها باز باشد</strong><small>بدون نیاز به حل سطح قبل.</small></span>
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="unlock_all"{% if p.unlock_all %} checked{% endif %}></label>
+    </div>
+    <button class="btn primary wide" type="submit">ذخیره</button>
+    {% include "settings/_note.html" %}
+  </form>
+</section>

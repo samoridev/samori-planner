@@ -1,0 +1,111 @@
+id = "lists"
+level = 1
+order = 2
+title = "لیست‌ها"
+summary = "نگه داشتن چند مقدار پشت هم، خواندن خانه‌ها، اضافه کردن و برش."
+minutes = 15
+
+lesson = '''
+لیست چند مقدار را به ترتیب نگه می‌دارد. داخل کروشه می‌نویسیمش و مقدارها را با ویرگول جدا می‌کنیم.
+
+```python
+tasks = ["email", "post", "call"]
+print(tasks[0])
+print(tasks[-1])
+```
+
+شماره‌ی خانه‌ها از صفر شروع می‌شود، نه از یک. منفی یک یعنی آخرین خانه، منفی دو یعنی یکی مانده به آخر.
+
+```python
+tasks.append("review")
+print(len(tasks))
+print(tasks[1:3])
+```
+
+دستور اول یک مورد به ته لیست اضافه می‌کند. دستور دوم تعداد موردها را می‌دهد. برش آخر از خانه‌ی یک شروع می‌شود و درست قبل از خانه‌ی سه تمام می‌شود.
+
+> اگر شماره‌ای بخواهی که در لیست نیست، پایتون خطا می‌دهد. این یکی از رایج‌ترین خطاهای مبتدی‌هاست.
+'''
+
+[[exercise]]
+id = "lists-predict"
+kind = "predict"
+title = "اولی و آخری"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+items = [10, 20, 30, 40]
+items.append(50)
+print(items[1] + items[-1])
+'''
+options = ["60", "70", "30", "Error"]
+answer = 1
+explain = '''
+خانه‌ی یک، دومین مورد است یعنی بیست. بعد از اضافه شدن پنجاه، آخرین خانه پنجاه است. جمعشان هفتاد می‌شود.
+'''
+
+[[exercise]]
+id = "lists-parsons"
+kind = "parsons"
+title = "مهارت تازه"
+prompt = '''
+خط‌ها را بچین تا برنامه این دو خط را چاپ کند. یکی از خط‌ها اضافه است.
+
+```text
+3
+python
+```
+'''
+lines = [
+  'skills = ["n8n", "sql"]',
+  'skills.append("python")',
+  'print(len(skills))',
+  'print(skills[-1])',
+]
+distractors = ['print(skills[3])']
+explain = '''
+لیست سه مورد دارد، پس آخرین شماره دو است. خواستن خانه‌ی سه خطا می‌داد. برای آخرین مورد همیشه از منفی یک استفاده کن.
+'''
+[[exercise.check]]
+label = "خروجی درست است"
+expr = '_out == "3\npython\n"'
+
+[[exercise]]
+id = "lists-code"
+kind = "code"
+title = "اولین و آخرین پست"
+prompt = '''
+یک لیست از عنوان پست‌ها آماده است. سه متغیر را درست کن: اولین عنوان، آخرین عنوان و تعداد پست‌ها.
+
+کد باید برای هر لیستی کار کند، پس عنوان‌ها را دستی ننویس.
+'''
+setup = '''
+posts = ["Launch day", "New feature", "Weekly tips", "Case study"]
+'''
+starter = '''
+first = None
+last = None
+count = 0
+'''
+solution = '''
+first = posts[0]
+last = posts[-1]
+count = len(posts)
+'''
+hints = [
+  "اولین خانه شماره‌ی صفر است.",
+  "برای آخرین خانه از منفی یک استفاده کن و برای تعداد از دستور طول.",
+]
+explain = '''
+این سه کار، یعنی گرفتن اولی، آخری و تعداد، در تقریباً هر اتوماسیونی که با فهرست کار می‌کند تکرار می‌شوند.
+'''
+[[exercise.check]]
+label = "اولین عنوان درست است"
+expr = 'first == "Launch day"'
+[[exercise.check]]
+label = "آخرین عنوان درست است"
+expr = 'last == "Case study"'
+[[exercise.check]]
+label = "تعداد درست است"
+expr = 'count == 4'

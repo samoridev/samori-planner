@@ -8,3 +8,5 @@ deploy
 __pycache__
 .pytest_cache
 *.md
+docs
+alembic.ini

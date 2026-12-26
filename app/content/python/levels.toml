@@ -1,0 +1,28 @@
+# The learning path, from the project brief (section 5).
+# A level with no topic files yet shows as "coming soon".
+# Text here is Persian only; code always goes in its own block (see README).
+
+[[level]]
+n = 1
+title = "پایه‌های پایتون برای اتوماسیون"
+summary = "متغیر، لیست، شرط، حلقه، دیکشنری، تابع، کار با متن و مدیریت خطا. همه با مثال‌های کار واقعی."
+
+[[level]]
+n = 2
+title = "داده و سرویس‌ها"
+summary = "خواندن و ساختن جیسون، کار با داده‌ی تودرتو، جواب سرویس‌ها، تلاش دوباره و پیام‌های تلگرام."
+
+[[level]]
+n = 3
+title = "مدل‌های زبانی در پایتون"
+summary = "فرستادن درخواست به مدل، خروجی ساختاریافته، صدا زدن ابزار و کنترل هزینه."
+
+[[level]]
+n = 4
+title = "پایگاه داده"
+summary = "نوشتن پرس‌وجو، ذخیره و خواندن داده از داخل پایتون."
+
+[[level]]
+n = 5
+title = "بازیابی اطلاعات و ایجنت‌ها"
+summary = "جست‌وجوی معنایی، ساختن ایجنت و وصل کردن ابزارها."

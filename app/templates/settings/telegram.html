@@ -1,0 +1,22 @@
+{% from "_icons.html" import icon %}
+<section class="card set" id="telegram">
+  <h2 class="set-title">تلگرام</h2>
+  {% if telegram_ready %}
+    <p class="status-line ok">{{ icon("check", 16) }}<span>وصل است</span></p>
+    {% if p.telegram_bot %}<p class="mono-line" dir="ltr">@{{ p.telegram_bot }}</p>{% endif %}
+    <p class="muted small">پشتیبان شبانه به این ربات فرستاده می‌شود. نسخه‌ی تلگرام یادآورها را در بخش یادآورها روشن کن.</p>
+    <form method="post" action="/app/settings/telegram/disconnect" hx-post="/app/settings/telegram/disconnect" hx-target="#telegram" hx-swap="outerHTML">
+      <button class="btn danger" type="submit">قطع اتصال</button>
+    </form>
+  {% else %}
+    <p class="muted small">ربات خودت را وصل کن تا پشتیبان‌ها و یادآورها در تلگرام هم برسند. کلید ربات را از ربات ساخت ربات‌های تلگرام بگیر. شناسه‌ی چت، عدد حساب خودت است.</p>
+    <form class="form-grid" method="post" action="/app/settings/telegram" hx-post="/app/settings/telegram" hx-target="#telegram" hx-swap="outerHTML">
+      <label class="field wide"><span class="field-label">کلید ربات</span>
+        <input class="input" type="password" name="token" autocomplete="off" required dir="ltr"></label>
+      <label class="field wide"><span class="field-label">شناسه‌ی چت</span>
+        <input class="input" name="chat" inputmode="numeric" autocomplete="off" required dir="ltr" value="{{ p.telegram_chat }}"></label>
+      <button class="btn primary wide" type="submit">{{ icon("send", 16) }}<span>وصل کن و پیام آزمایشی بفرست</span></button>
+    </form>
+  {% endif %}
+  {% include "settings/_note.html" %}
+</section>

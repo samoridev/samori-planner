@@ -4,5 +4,9 @@ Jinja2==3.1.6
 python-multipart==0.0.37
 itsdangerous==2.2.0
 pywebpush==2.5.0
+requests==2.34.2
 jdatetime==6.1.1
 tzdata==2026.6
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11

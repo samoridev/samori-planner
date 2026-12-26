@@ -1,0 +1,27 @@
+<section class="card set" id="reminders">
+  <h2 class="set-title">یادآورها</h2>
+  <form method="post" action="/app/settings/reminders" hx-post="/app/settings/reminders" hx-target="#reminders" hx-swap="outerHTML">
+    <div class="rows">
+      <label class="row"><span class="row-text"><strong>شروع هر بلوک</strong><small>سر وقت هر بلوک اعلان می‌آید.</small></span>
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="remind_blocks"{% if p.remind_blocks %} checked{% endif %}></label>
+      <label class="row"><span class="row-text"><strong>چقدر زودتر</strong></span>
+        <select class="input compact" name="remind_lead_min">
+          {% for m in [0, 5, 10, 15] %}<option value="{{ m }}"{% if p.remind_lead_min == m %} selected{% endif %}>{% if m %}{{ m|fa }} دقیقه زودتر{% else %}سر وقت{% endif %}</option>{% endfor %}
+        </select></label>
+      <div class="row"><span class="row-text"><strong>خلاصه‌ی صبح</strong><small>برنامه‌ی روز و کارهای مهم.</small></span>
+        <input class="input compact" type="time" aria-label="ساعت" name="morning_time" value="{{ p.morning_time }}">
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="morning_on"{% if p.morning_on %} checked{% endif %}></div>
+      <div class="row"><span class="row-text"><strong>جمع‌بندی شب</strong><small>امروز چه چیزی تمام شد؟</small></span>
+        <input class="input compact" type="time" aria-label="ساعت" name="evening_time" value="{{ p.evening_time }}">
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="evening_on"{% if p.evening_on %} checked{% endif %}></div>
+      <div class="row"><span class="row-text"><strong>مرور هفتگی</strong><small>یکشنبه‌ها.</small></span>
+        <input class="input compact" type="time" aria-label="ساعت" name="weekly_time" value="{{ p.weekly_time }}">
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="weekly_on"{% if p.weekly_on %} checked{% endif %}></div>
+      <label class="row"><span class="row-text"><strong>نسخه‌ی تلگرام</strong><small>هر یادآور در تلگرام هم بیاید.</small></span>
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="telegram_copy"{% if p.telegram_copy %} checked{% endif %}{% if not telegram_ready %} disabled{% endif %}></label>
+    </div>
+    {% if not telegram_ready %}<p class="muted small">برای نسخه‌ی تلگرام، اول تلگرام را در پایین همین صفحه وصل کن.</p>{% endif %}
+    <button class="btn primary wide" type="submit">ذخیره</button>
+    {% include "settings/_note.html" %}
+  </form>
+</section>

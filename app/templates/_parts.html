@@ -1,0 +1,8 @@
+{# Renders lesson or exercise text: Persian paragraphs, notes, and code in its own block. #}
+{% macro parts(items) -%}
+{% for part in items %}
+  {% if part.kind == "code" %}<pre class="code-block" dir="ltr"><code>{{ part.text }}</code></pre>
+  {% elif part.kind == "note" %}<p class="note-box">{{ part.text }}</p>
+  {% else %}<p class="para">{{ part.text }}</p>{% endif %}
+{% endfor %}
+{%- endmacro %}

@@ -1,0 +1,158 @@
+id = "telegram"
+level = 2
+order = 4
+title = "پیام‌های تلگرام"
+summary = "خواندن پیامی که به ربات رسیده، تشخیص دستور، و ساختن جواب."
+minutes = 25
+
+lesson = '''
+وقتی کسی به ربات تلگرام پیام می‌دهد، تلگرام یک «به‌روزرسانی» می‌فرستد. بعد از خواندن جیسون، یک دیکشنری تودرتو است، مثل این:
+
+```python
+update = {
+    "update_id": 1001,
+    "message": {
+        "chat": {"id": 42, "type": "private"},
+        "from": {"first_name": "Sara"},
+        "text": "/start hello",
+    },
+}
+```
+
+شناسه‌ی چت می‌گوید جواب را کجا بفرستی. بعضی پیام‌ها متن ندارند، مثلاً عکس یا استیکر، و بعضی به‌روزرسانی‌ها اصلاً پیام نیستند. برای همین با روش امن می‌خوانیم تا ربات نشکند.
+
+```python
+message = update.get("message", {})
+chat_id = message.get("chat", {}).get("id")
+text = message.get("text", "")
+
+if text.startswith("/"):
+    command = text.split()[0]
+    print(command)
+```
+
+جوابی که ربات می‌فرستد هم یک دیکشنری ساده است که به سرویس تلگرام فرستاده می‌شود:
+
+```python
+reply = {"chat_id": chat_id, "text": "Hi Sara!"}
+```
+
+> این همان کاری است که گره‌های تلگرام در جریان‌های کاری‌ات پشت صحنه انجام می‌دهند. حالا خودت می‌توانی بنویسی‌اش.
+'''
+
+[[exercise]]
+id = "telegram-predict"
+kind = "predict"
+title = "پیام بدون متن"
+prompt = '''
+یک عکس به ربات رسیده است. این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+update = {"message": {"chat": {"id": 7}, "photo": ["..."]}}
+text = update["message"].get("text", "")
+print(len(text), text.startswith("/"))
+'''
+options = ["0 False", "Error", "1 False", "0 True"]
+answer = 0
+explain = '''
+پیام متن ندارد، پس روش امن متن خالی برمی‌گرداند. طول آن صفر است و با علامت دستور هم شروع نمی‌شود. اگر با کروشه می‌خواندی، خطا می‌گرفتی.
+'''
+
+[[exercise]]
+id = "telegram-parsons"
+kind = "parsons"
+title = "دستور و ورودی"
+prompt = '''
+خط‌ها را بچین تا از یک پیام، دستور و بقیه‌ی متن جدا شوند. یکی از خط‌ها اضافه است.
+
+```text
+/remind | 15 call Ali
+```
+'''
+lines = [
+  'text = "/remind 15 call Ali"',
+  'parts = text.split(maxsplit=1)',
+  'command = parts[0]',
+  'argument = parts[1] if len(parts) > 1 else ""',
+  'print(command, "|", argument)',
+]
+distractors = ['parts = text.split(",")']
+explain = '''
+ورودی بیشترین تعداد برش، متن را فقط یک بار می‌بُرد. پس هر چیزی بعد از دستور، دست‌نخورده می‌ماند.
+'''
+[[exercise.check]]
+label = "دستور درست جدا شد"
+expr = 'command == "/remind"'
+[[exercise.check]]
+label = "بقیه‌ی متن دست‌نخورده ماند"
+expr = 'argument == "15 call Ali"'
+
+[[exercise]]
+id = "telegram-code"
+kind = "code"
+title = "ربات کوچک"
+prompt = '''
+تابعی بنویس که یک به‌روزرسانی تلگرام بگیرد و جواب ربات را به شکل دیکشنری برگرداند، یا اگر جوابی لازم نیست «هیچ». اسم تابع:
+
+```python
+def handle_update(update):
+```
+
+قانون‌ها این‌ها هستند. اگر به‌روزرسانی پیام نداشت یا پیام متن نداشت، هیچ برگردان. اگر متن دقیقاً دستور شروع بود، این جواب را بده:
+
+```text
+Welcome!
+```
+
+اگر متن با دستور تکرار و یک فاصله شروع شد، بقیه‌ی متن را جواب بده. هر متن دیگری جواب ندارد.
+
+```text
+/start
+/echo hi there  ->  hi there
+```
+
+جواب همیشه این شکل را دارد:
+
+```python
+{"chat_id": 5, "text": "..."}
+```
+'''
+starter = '''
+def handle_update(update):
+    return None
+'''
+solution = '''
+def handle_update(update):
+    message = update.get("message")
+    if not message or "text" not in message:
+        return None
+    chat_id = message["chat"]["id"]
+    text = message["text"]
+    if text == "/start":
+        return {"chat_id": chat_id, "text": "Welcome!"}
+    if text.startswith("/echo "):
+        return {"chat_id": chat_id, "text": text[len("/echo "):]}
+    return None
+'''
+hints = [
+  "اول پیام را با روش امن بخوان و اگر نبود یا متن نداشت، زود برگرد.",
+  "برای دستور تکرار، از روش شروع شدن با استفاده کن و بقیه‌ی متن را با برش جدا کن.",
+]
+explain = '''
+برگشتن زود در اول تابع، برای حالت‌های نامعتبر، بقیه‌ی کد را ساده و خوانا نگه می‌دارد.
+'''
+[[exercise.check]]
+label = "دستور شروع، خوشامد می‌گوید"
+expr = 'handle_update({"message": {"chat": {"id": 5}, "text": "/start"}}) == {"chat_id": 5, "text": "Welcome!"}'
+[[exercise.check]]
+label = "دستور تکرار، متن را برمی‌گرداند"
+expr = 'handle_update({"message": {"chat": {"id": 5}, "text": "/echo hi there"}}) == {"chat_id": 5, "text": "hi there"}'
+[[exercise.check]]
+label = "متن معمولی جواب ندارد"
+expr = 'handle_update({"message": {"chat": {"id": 5}, "text": "hello"}}) is None'
+[[exercise.check]]
+label = "پیام بدون متن، بدون خطا"
+expr = 'handle_update({"message": {"chat": {"id": 5}, "sticker": {}}}) is None'
+[[exercise.check]]
+label = "به‌روزرسانی بدون پیام، بدون خطا"
+expr = 'handle_update({"edited_message": {}}) is None'

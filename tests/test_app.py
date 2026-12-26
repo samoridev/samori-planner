@@ -1,37 +1,11 @@
-import json
+"""Login, security headers, PWA files and push notifications."""
 
-import pytest
-from fastapi.testclient import TestClient
+import json
 
 from app import push
 from app.auth import hash_password, verify_password
-from app.config import settings
 from app.dates import fa_digits, gregorian_label, jalali_label
-
-PASSWORD = "correct horse battery staple"
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    # Settings are frozen, so swap in a copy with a test password and a temp data dir.
-    from dataclasses import replace
-
-    import app.auth
-    import app.main
-    import app.push
-
-    test_settings = replace(settings, password_hash=hash_password(PASSWORD), data_dir=tmp_path)
-    monkeypatch.setattr(app.main, "settings", test_settings)
-    monkeypatch.setattr(app.push, "settings", test_settings)
-    with TestClient(app.main.app, base_url="http://testserver") as c:
-        yield c
-
-
-def login(client):
-    return client.post("/app/login", data={"password": PASSWORD}, follow_redirects=False)
-
-
-# ---------- Password hashing ----------
+from tests.conftest import HX, PASSWORD
 
 
 def test_password_hash_roundtrip():
@@ -39,9 +13,6 @@ def test_password_hash_roundtrip():
     assert verify_password("s3cret-password", stored)
     assert not verify_password("wrong", stored)
     assert not verify_password("anything", "not-a-hash")
-
-
-# ---------- Dates ----------
 
 
 def test_dates_use_persian_digits_and_names():
@@ -53,19 +24,23 @@ def test_dates_use_persian_digits_and_names():
     assert fa_digits(2026) == "۲۰۲۶"
 
 
-# ---------- Pages and login ----------
-
-
 def test_health(client):
     res = client.get("/app/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
 
 
-def test_home_redirects_to_login_when_logged_out(client):
-    res = client.get("/app/", follow_redirects=False)
-    assert res.status_code == 303
-    assert res.headers["location"] == "/app/login"
+def test_pages_redirect_to_login_when_logged_out(client):
+    for path in ("/app/", "/app/practice", "/app/progress", "/app/settings"):
+        res = client.get(path, follow_redirects=False)
+        assert res.status_code == 303, path
+        assert res.headers["location"] == "/app/login"
+
+
+def test_htmx_request_when_logged_out_redirects_whole_page(client):
+    res = client.post("/app/tasks/1/toggle", headers=HX, follow_redirects=False)
+    assert res.status_code == 401
+    assert res.headers["hx-redirect"] == "/app/login"
 
 
 def test_wrong_password_is_rejected(client):
@@ -74,16 +49,9 @@ def test_wrong_password_is_rejected(client):
     assert "رمز درست نیست" in res.text
 
 
-def test_login_then_home(client):
-    res = login(client)
-    assert res.status_code == 303
-    home = client.get("/app/")
-    assert home.status_code == 200
-    assert 'dir="rtl"' in home.text
-
-
-def test_logout(client):
-    login(client)
+def test_login_then_logout(client):
+    client.post("/app/login", data={"password": PASSWORD})
+    assert client.get("/app/", follow_redirects=False).status_code == 200
     client.post("/app/logout")
     assert client.get("/app/", follow_redirects=False).status_code == 303
 
@@ -93,6 +61,28 @@ def test_security_headers_allow_pyodide_only_from_jsdelivr(client):
     assert "'wasm-unsafe-eval'" in csp
     assert "https://cdn.jsdelivr.net" in csp
     assert "'unsafe-eval'" not in csp.replace("'wasm-unsafe-eval'", "")
+    assert "'unsafe-inline'" not in csp
+
+
+def test_posts_from_other_sites_are_refused(auth):
+    res = auth.post("/app/day/2030-01-07/rest", data={"rest": "1"}, headers={"Origin": "https://evil.example"})
+    assert res.status_code == 403
+    ok = auth.post(
+        "/app/day/2030-01-07/rest",
+        data={"rest": "1"},
+        headers={"Origin": "https://samori.tech"},
+        follow_redirects=False,
+    )
+    assert ok.status_code == 303
+
+
+def test_pages_have_no_inline_styles(auth):
+    # The page's security rules block inline styles, so none may appear.
+    for path in ("/app/", "/app/day/2030-01-07", "/app/practice", "/app/progress", "/app/settings",
+                 "/app/practice/topic/variables", "/app/practice/x/variables-code"):
+        html = auth.get(path).text
+        assert "style=" not in html, path
+        assert "<style" not in html, path
 
 
 def test_pwa_files(client):
@@ -105,12 +95,7 @@ def test_pwa_files(client):
     assert sw.headers["cache-control"] == "no-cache"
 
 
-# ---------- Push ----------
-
-SUB = {
-    "endpoint": "https://web.push.apple.com/abc",
-    "keys": {"p256dh": "key", "auth": "secret"},
-}
+SUB = {"endpoint": "https://web.push.apple.com/abc", "keys": {"p256dh": "key", "auth": "secret"}}
 
 
 def test_push_endpoints_need_login(client):
@@ -118,26 +103,37 @@ def test_push_endpoints_need_login(client):
     assert client.post("/app/push/test", json={}).status_code == 401
 
 
-def test_push_subscribe_saves_once(client):
-    login(client)
-    assert client.post("/app/push/subscribe", json=SUB).json() == {"saved": True}
-    assert client.post("/app/push/subscribe", json=SUB).json() == {"saved": True}
-    assert len(push.load_subscriptions()) == 1
+def test_push_subscribe_saves_once(auth, db):
+    assert auth.post("/app/push/subscribe", json=SUB).json() == {"saved": True}
+    assert auth.post("/app/push/subscribe", json=SUB).json() == {"saved": True}
+    assert push.count(db) == 1
 
 
-def test_push_rejects_non_https_endpoint(client):
-    login(client)
+def test_push_rejects_non_https_endpoint(auth):
     bad = {**SUB, "endpoint": "http://evil.example/x"}
-    assert client.post("/app/push/subscribe", json=bad).status_code == 422
+    assert auth.post("/app/push/subscribe", json=bad).status_code == 422
 
 
-def test_push_test_without_subscription(client):
-    login(client)
-    assert client.post("/app/push/test", json={"delay_seconds": 0}).json()["scheduled"] is False
+def test_push_test_without_subscription(auth):
+    assert auth.post("/app/push/test", json={"delay_seconds": 0}).json()["scheduled"] is False
 
 
-def test_payload_is_declarative_web_push():
-    payload = json.loads(push.build_payload("عنوان", "متن"))
+def test_payload_is_declarative_web_push(settings):
+    payload = json.loads(push.build_payload("عنوان", "متن", badge=3))
     assert payload["web_push"] == 8030
     assert payload["notification"]["title"] == "عنوان"
-    assert payload["notification"]["navigate"].endswith("/app/")
+    assert payload["notification"]["navigate"] == "https://samori.tech/app/"
+    assert payload["notification"]["app_badge"] == "3"
+
+
+def test_stage1_subscription_file_is_imported(settings):
+    from fastapi.testclient import TestClient
+
+    from app.db import SessionLocal
+    from app.main import app as fastapi_app
+
+    (settings.data_dir / "push_subscriptions.json").write_text(json.dumps([SUB]), encoding="utf-8")
+    with TestClient(fastapi_app):
+        with SessionLocal() as session:
+            assert push.count(session) == 1
+    assert not (settings.data_dir / "push_subscriptions.json").exists()

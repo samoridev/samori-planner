@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% from "_parts.html" import parts %}
+{% block title %}{{ ex.title }}{% endblock %}
+{% block topbar_end %}<a class="pill-link" href="/app/practice/topic/{{ topic.id }}">{{ icon("chev-r", 14) }}<span>{{ topic.title }}</span></a>{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">تمرین {{ (index + 1)|fa }} از {{ topic.exercises|length|fa }}</p>
+    <h1 class="date">{{ ex.title }}</h1>
+    <div class="chips">
+      <span class="kind-chip">{{ exercise_kinds[ex.kind] }}</span>
+      {% if is_review %}<span class="kind-chip review">مرور</span>{% endif %}
+      {% if prog and prog.solved %}<span class="kind-chip ok">{{ icon("check", 12) }}<span>حل شده</span></span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card prompt">
+  {{ parts(ex.prompt) }}
+</section>
+
+{% if ex.kind == "predict" %}
+<section class="card">
+  <pre class="code-block" dir="ltr"><code>{{ ex.code }}</code></pre>
+  <p class="field-label">جواب را انتخاب کن</p>
+  <div class="options" id="options">
+    {% for opt in ex.options %}
+    <button class="option" type="button" data-index="{{ loop.index0 }}" dir="ltr">{{ opt }}</button>
+    {% endfor %}
+  </div>
+</section>
+
+{% elif ex.kind == "parsons" %}
+<section class="card">
+  <p class="muted small">روی هر خط بزن تا به برنامه اضافه شود. برای برداشتن، دوباره رویش بزن.</p>
+  <div class="parsons-answer" id="answer" dir="ltr" aria-label="برنامه‌ی تو"></div>
+  <p class="field-label">خط‌ها</p>
+  <div class="parsons-pool" id="pool" dir="ltr"></div>
+  <div class="actions">
+    <button class="btn primary" id="check-btn" type="button">{{ icon("check", 16) }}<span>بررسی</span></button>
+    <button class="btn ghost" id="reset-btn" type="button">{{ icon("undo", 16) }}<span>از نو</span></button>
+  </div>
+  <p class="engine" id="engine" role="status"></p>
+</section>
+
+{% else %}
+<section class="card editor-card">
+  {% if ex.setup %}
+  <details class="setup">
+    <summary>{{ icon("book", 14) }}<span>داده‌ی آماده</span></summary>
+    <pre class="code-block" dir="ltr"><code>{{ ex.setup }}</code></pre>
+  </details>
+  {% endif %}
+  <div class="keys" id="keys" dir="ltr" aria-label="کلیدهای کمکی">
+    {% for k in ["tab", ":", "(", ")", "[", "]", "{", "}", "\"", "=", "_", ".", ",", "#"] %}
+    <button type="button" class="key" data-key="{{ k }}">{% if k == "tab" %}⇥{% else %}{{ k }}{% endif %}</button>
+    {% endfor %}
+  </div>
+  <textarea id="editor" class="code" dir="ltr" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="کد تو">{{ (prog.last_code if prog and prog.last_code else ex.starter) }}</textarea>
+  <div class="actions">
+    <button class="btn primary" id="check-btn" type="button">{{ icon("check", 16) }}<span>بررسی</span></button>
+    <button class="btn" id="run-btn" type="button">{{ icon("play", 14) }}<span>اجرا</span></button>
+    <button class="btn ghost" id="reset-btn" type="button">{{ icon("undo", 16) }}<span>از نو</span></button>
+  </div>
+  <p class="engine" id="engine" role="status"></p>
+</section>
+{% endif %}
+
+<section class="card result" id="result" hidden>
+  <p class="result-title" id="result-title"></p>
+  <ul class="checks" id="checks"></ul>
+  <pre class="output" id="output" dir="ltr" hidden></pre>
+</section>
+
+<section class="card explain" id="explain" hidden>
+  <h2 class="card-title">{{ icon("bulb", 18) }}<span>چرا؟</span></h2>
+  {{ parts(ex.explain) }}
+  {% if next %}
+  <a class="btn primary wide" href="/app/practice/x/{{ next.id }}">{{ icon("arrow", 16) }}<span>تمرین بعدی</span></a>
+  {% else %}
+  <a class="btn primary wide" href="/app/practice">برگشت به مسیر</a>
+  {% endif %}
+</section>
+
+{% if ex.kind != "predict" %}
+<section class="card hints-card">
+  <div class="actions">
+    {% if ex.hints %}<button class="btn ghost" id="hint-btn" type="button">{{ icon("bulb", 16) }}<span>راهنمایی</span></button>{% endif %}
+    <button class="btn ghost" id="solution-btn" type="button" hidden>دیدن جواب</button>
+  </div>
+  <ol class="hint-list" id="hints"></ol>
+  <pre class="code-block solution" id="solution" dir="ltr" hidden></pre>
+</section>
+{% endif %}
+
+<nav class="ex-nav">
+  <a class="pill-link" href="/app/practice/topic/{{ topic.id }}">{{ icon("book", 14) }}<span>درس</span></a>
+  {% if next %}<a class="pill-link" href="/app/practice/x/{{ next.id }}"><span>بعدی</span>{{ icon("chev-l", 14) }}</a>{% endif %}
+</nav>
+
+<script type="application/json" id="ex-data">{{ ex_data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="/app/static/js/practice.js?v={{ version }}"></script>{% endblock %}

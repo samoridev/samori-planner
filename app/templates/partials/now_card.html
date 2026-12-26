@@ -1,0 +1,45 @@
+{# What is happening now, or what comes next. Only on today. #}
+{% from "_icons.html" import icon %}
+{% set now_m = now.hour * 60 + now.minute %}
+<div id="now-card"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if is_today and summary %}
+  {% set b = summary.current %}
+  {% if b %}
+    {% set end_m = b.end_time.hour * 60 + b.end_time.minute %}
+    <section class="now k-{{ b.kind }}">
+      <div class="now-top">
+        <span class="now-label"><span class="pulse"></span>الان</span>
+        <span class="now-left" data-end-min="{{ end_m }}">{{ [end_m - now_m, 0]|max|dur }} مانده</span>
+      </div>
+      <h2 class="now-title">{{ b.title }}</h2>
+      <p class="now-time">{{ b.start_time|t }} تا {{ b.end_time|t }}</p>
+      <form class="now-actions" method="post" action="/app/blocks/{{ b.id }}/act"
+            hx-post="/app/blocks/{{ b.id }}/act" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">
+        {% if b.status == "active" %}
+          <button class="btn primary" name="action" value="finish">{{ icon("stop", 16) }}<span>پایان بلوک</span></button>
+        {% else %}
+          <button class="btn primary" name="action" value="start">{{ icon("play", 16) }}<span>شروع کن</span></button>
+          <button class="btn ghost" name="action" value="skip">رد کردن</button>
+        {% endif %}
+      </form>
+    </section>
+  {% elif summary.upcoming %}
+    {% set u = summary.upcoming %}
+    {% set start_m = u.start_time.hour * 60 + u.start_time.minute %}
+    <section class="now next k-{{ u.kind }}">
+      <div class="now-top">
+        <span class="now-label">بعدی</span>
+        <span class="now-left" data-start-min="{{ start_m }}">{{ (start_m - now_m)|dur }} دیگر</span>
+      </div>
+      <h2 class="now-title">{{ u.title }}</h2>
+      <p class="now-time">{{ u.start_time|t }} تا {{ u.end_time|t }}</p>
+    </section>
+  {% elif summary.total and summary.done + summary.skipped == summary.total %}
+    <section class="now finished">
+      <span class="finished-icon">{{ icon("sparkle", 26) }}</span>
+      <h2 class="now-title">همه‌ی بلوک‌های امروز تمام شد</h2>
+      <p class="now-time">{{ summary.actual_min|dur }} کار واقعی. آفرین.</p>
+    </section>
+  {% endif %}
+{% endif %}
+</div>

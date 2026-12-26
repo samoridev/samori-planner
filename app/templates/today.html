@@ -1,0 +1,126 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ relative }}{% endblock %}
+{% block body_attrs %}{% if is_today and summary %} data-badge="{{ (summary.total - summary.done - summary.skipped) + (summary.tasks_total - summary.tasks_done) }}"{% endif %}{% endblock %}
+{% block topbar_end %}
+  {% if not is_today %}<a class="pill-link" href="/app/">برگشت به امروز</a>{% endif %}
+{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">{% if is_today %}{{ greeting }}{% else %}{{ relative }}{% endif %}</p>
+    <h1 class="date">{{ jalali }}</h1>
+    <p class="date-sub">{{ gregorian }}</p>
+  </div>
+  {% if day and not day.is_rest and summary.total %}{% include "partials/summary.html" %}{% endif %}
+</section>
+
+<nav class="week" aria-label="روزهای هفته">
+  <a class="week-nav" href="{{ prev_week }}" aria-label="هفته‌ی قبل">{{ icon("chev-r", 18) }}</a>
+  <div class="week-days">
+    {% for w in week %}
+    <a href="{{ w.url }}" class="wd{% if w.selected %} sel{% endif %}{% if w.today %} today{% endif %} {{ w.state }}"{% if w.selected %} aria-current="date"{% endif %}>
+      <span class="wd-letter">{{ w.letter }}</span>
+      <span class="wd-num">{{ w.num }}</span>
+      <span class="wd-dot"></span>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="week-nav" href="{{ next_week }}" aria-label="هفته‌ی بعد">{{ icon("chev-l", 18) }}</a>
+</nav>
+
+{% if day is none %}
+  <section class="card empty">
+    <p class="empty-title">برای این روز برنامه‌ای ثبت نشده است.</p>
+    <form method="post" action="/app/day/{{ d.isoformat() }}/create">
+      <button class="btn primary" type="submit">ساختن از روی الگو</button>
+    </form>
+  </section>
+
+{% elif day.is_rest %}
+  <section class="card rest">
+    <div class="rest-icon">{{ icon("moon", 34) }}</div>
+    <h2 class="card-title">روز استراحت</h2>
+    <p class="muted">امروز برای شارژ شدن است. ذهنی که استراحت کرده، فردا بهتر یاد می‌گیرد.</p>
+    <form method="post" action="/app/day/{{ d.isoformat() }}/rest">
+      <input type="hidden" name="rest" value="0">
+      <button class="btn" type="submit">برنامه‌ی کاری بچین</button>
+    </form>
+  </section>
+
+{% else %}
+  {% include "partials/now_card.html" %}
+
+  <section class="timeline" id="timeline" aria-label="بلوک‌های روز">
+    {% for block in day.blocks %}
+      {% include "partials/block.html" %}
+    {% else %}
+      <div class="card empty"><p class="muted">هنوز بلوکی برای این روز نیست.</p></div>
+    {% endfor %}
+  </section>
+
+  <details class="card fold" id="add-block">
+    <summary class="fold-head">{{ icon("plus", 18) }}<span>افزودن بلوک</span></summary>
+    <form class="form-grid" method="post" action="/app/day/{{ d.isoformat() }}/blocks">
+      <label class="field wide"><span class="field-label">عنوان</span>
+        <input class="input" name="title" required maxlength="120" autocomplete="off"></label>
+      <label class="field"><span class="field-label">شروع</span>
+        <input class="input" type="time" name="start" value="10:00" required></label>
+      <label class="field"><span class="field-label">پایان</span>
+        <input class="input" type="time" name="end" value="11:00" required></label>
+      <label class="field wide"><span class="field-label">نوع</span>
+        <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <button class="btn primary wide" type="submit">افزودن</button>
+    </form>
+  </details>
+{% endif %}
+
+{% if day and not day.is_rest %}
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">کارهای دیگر</h2>
+  </div>
+  {% set group = None %}{% set tasks = groups.get(None, []) %}
+  {% include "partials/tasks.html" %}
+</section>
+{% endif %}
+
+{% include "partials/routines.html" %}
+
+{% if is_today %}
+<a class="card practice-teaser" href="{% if practice.next %}/app/practice/x/{{ practice.next.id }}{% else %}/app/practice{% endif %}">
+  <div class="card-head">
+    <h2 class="card-title">تمرین پایتون</h2>
+    <span class="streak{% if practice.streak %} on{% endif %}">{{ icon("flame", 16) }}<span>{{ practice.streak|fa }}</span></span>
+  </div>
+  <div class="goal-dots" aria-label="هدف امروز">
+    {% for i in range(practice.goal) %}<span class="gdot{% if i < practice.done %} on{% endif %}"></span>{% endfor %}
+    <span class="muted small">{{ practice.done|fa }} از {{ practice.goal|fa }} امروز</span>
+  </div>
+  {% if practice.next %}
+  <p class="teaser-next">
+    <span class="muted small">{% if practice.is_review %}مرور{% else %}بعدی{% endif %}</span>
+    <span class="teaser-title">{{ practice.next.title }}</span>
+  </p>
+  {% endif %}
+  <span class="teaser-go">{{ icon("arrow", 18) }}</span>
+</a>
+{% endif %}
+
+{% if day and not day.is_rest %}
+<form class="quiet-action" method="post" action="/app/day/{{ d.isoformat() }}/rest">
+  <input type="hidden" name="rest" value="1">
+  <button class="link-btn" type="submit">{{ icon("moon", 16) }}<span>این روز را استراحت کن</span></button>
+</form>
+{% endif %}
+
+<div class="install-hint card" id="install-card" hidden>
+  <h2 class="card-title">نصب روی صفحه‌ی اصلی</h2>
+  <ol class="steps">
+    <li>در سافاری دکمه‌ی اشتراک‌گذاری را بزن.</li>
+    <li>گزینه‌ی «افزودن به صفحه‌ی اصلی» را انتخاب کن.</li>
+    <li>اپ را از آیکون سبز روی صفحه‌ی اصلی باز کن.</li>
+  </ol>
+</div>
+{% endblock %}

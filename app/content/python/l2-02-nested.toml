@@ -1,0 +1,126 @@
+id = "nested"
+level = 2
+order = 2
+title = "داده‌ی تودرتو"
+summary = "لیستی از دیکشنری‌ها: فیلتر کردن، مرتب کردن و خلاصه کردن."
+minutes = 25
+
+lesson = '''
+بیشتر جواب سرویس‌ها لیستی از دیکشنری‌هاست: لیست مشتری‌ها، پست‌ها یا آگهی‌های کار. سه کار را مدام انجام می‌دهی: نگه داشتن بعضی، مرتب کردن، و خلاصه کردن.
+
+```python
+leads = [
+    {"name": "Acme", "score": 82},
+    {"name": "Bolt", "score": 45},
+    {"name": "Cora", "score": 91},
+]
+hot = [lead["name"] for lead in leads if lead["score"] >= 80]
+print(hot)
+```
+
+این خط کوتاه همان کار یک حلقه را می‌کند: برای هر مورد، اگر شرط درست بود، چیزی را در لیست تازه بگذار. به آن ساختن لیست در یک خط می‌گویند.
+
+```python
+best = sorted(leads, key=lambda x: x["score"], reverse=True)
+print(best[0]["name"])
+```
+
+مرتب کردن یک لیست تازه برمی‌گرداند. ورودی کلید یک تابع کوتاه است که فقط می‌گوید بر اساس چه چیزی مرتب کن. ورودی آخر یعنی از بزرگ به کوچک.
+
+> وقتی داده پیچیده است، اول یک مورد را چاپ کن و شکلش را ببین. بعد کد بنویس.
+'''
+
+[[exercise]]
+id = "nested-predict"
+kind = "predict"
+title = "کارهای دورکاری"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+jobs = [
+    {"title": "AI Engineer", "remote": True},
+    {"title": "Data Analyst", "remote": False},
+    {"title": "ML Ops", "remote": True},
+]
+remote = [j["title"] for j in jobs if j["remote"]]
+print(len(remote), remote[-1])
+'''
+options = ["2 ML Ops", "3 ML Ops", "2 AI Engineer", "1 ML Ops"]
+answer = 0
+explain = '''
+دو آگهی دورکاری هستند. آخرین مورد لیست تازه، آخرین آگهی دورکاری است.
+'''
+
+[[exercise]]
+id = "nested-parsons"
+kind = "parsons"
+title = "جمع فروش هر نفر"
+prompt = '''
+خط‌ها را بچین تا جمع فروش هر فروشنده حساب و چاپ شود. یکی از خط‌ها اضافه است.
+
+```text
+{'A': 17, 'B': 5}
+```
+'''
+lines = [
+  'sales = [{"rep": "A", "amount": 10}, {"rep": "B", "amount": 5}, {"rep": "A", "amount": 7}]',
+  'totals = {}',
+  'for s in sales:',
+  '    totals[s["rep"]] = totals.get(s["rep"], 0) + s["amount"]',
+  'print(totals)',
+]
+distractors = ['    totals[s["rep"]] = s["amount"]']
+explain = '''
+همان الگوی شمردن است، فقط به‌جای یک، مبلغ اضافه می‌شود. خط اضافه، مبلغ قبلی را پاک می‌کرد.
+'''
+[[exercise.check]]
+label = "جمع‌ها درست است"
+expr = 'totals == {"A": 17, "B": 5}'
+
+[[exercise]]
+id = "nested-code"
+kind = "code"
+title = "آگهی‌های مناسب من"
+prompt = '''
+لیستی از آگهی‌های کار آماده است. تابعی بنویس که فقط آگهی‌هایی را نگه دارد که در مهارت‌هایشان پایتون هست و حقوقشان حداقل به اندازه‌ی ورودی دوم است. تابع باید اسم شرکت‌ها را برگرداند، از حقوق بیشتر به کمتر. اسم تابع:
+
+```python
+def python_jobs(posts, min_salary):
+```
+'''
+setup = '''
+posts = [
+    {"title": "AI Engineer", "company": "Nova", "salary": 140000, "skills": ["python", "llm"]},
+    {"title": "Automation Specialist", "company": "Flow", "salary": 95000, "skills": ["n8n", "python"]},
+    {"title": "Frontend Dev", "company": "Pixel", "salary": 120000, "skills": ["react"]},
+    {"title": "ML Engineer", "company": "Deep", "salary": 150000, "skills": ["python", "pytorch"]},
+]
+'''
+starter = '''
+def python_jobs(posts, min_salary):
+    return []
+'''
+solution = '''
+def python_jobs(posts, min_salary):
+    good = [p for p in posts if "python" in p["skills"] and p["salary"] >= min_salary]
+    good = sorted(good, key=lambda p: p["salary"], reverse=True)
+    return [p["company"] for p in good]
+'''
+hints = [
+  "اول با یک لیست یک‌خطی، آگهی‌های مناسب را جدا کن.",
+  "بعد بر اساس حقوق، از بزرگ به کوچک مرتب کن.",
+  "در آخر فقط اسم شرکت‌ها را در یک لیست تازه بگذار.",
+]
+explain = '''
+جدا کردن، مرتب کردن و بیرون کشیدن یک کلید، سه قدم تقریباً هر گزارشی است که از داده می‌سازی.
+'''
+[[exercise.check]]
+label = "با حداقل صد هزار درست است"
+expr = 'python_jobs(posts, 100000) == ["Deep", "Nova"]'
+[[exercise.check]]
+label = "بدون حداقل، هر سه به ترتیب درست"
+expr = 'python_jobs(posts, 0) == ["Deep", "Nova", "Flow"]'
+[[exercise.check]]
+label = "لیست خالی، جواب خالی"
+expr = 'python_jobs([], 0) == []'

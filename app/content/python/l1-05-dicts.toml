@@ -1,0 +1,130 @@
+id = "dicts"
+level = 1
+order = 5
+title = "دیکشنری‌ها"
+summary = "نگه داشتن داده با کلید و مقدار؛ شکل تقریباً همه‌ی جواب‌هایی که از سرویس‌ها می‌گیری."
+minutes = 20
+
+lesson = '''
+دیکشنری هر مقدار را با یک کلید نگه می‌دارد، مثل یک فرم که هر خانه اسم دارد. تقریباً هر جوابی که از یک سرویس می‌گیری، بعد از خوانده شدن، یک دیکشنری است.
+
+```python
+user = {"name": "Sara", "plan": "pro", "credits": 120}
+print(user["name"])
+user["credits"] = 100
+user["city"] = "New York"
+```
+
+با کروشه و اسم کلید، مقدار را می‌خوانی یا عوض می‌کنی. اگر کلید وجود نداشته باشد، گذاشتن مقدار آن را می‌سازد، ولی خواندنش خطا می‌دهد.
+
+برای خواندن امن از روش گرفتن استفاده کن. اگر کلید نبود، به‌جای خطا، مقدار پیش‌فرضی را که خودت گفتی برمی‌گرداند.
+
+```python
+print(user.get("email", "none"))
+
+for key, value in user.items():
+    print(key, value)
+```
+
+حلقه‌ی آخر روی همه‌ی کلیدها و مقدارها با هم می‌چرخد.
+
+> داده‌ای که از بیرون می‌آید همیشه کامل نیست. خواندن امن جلوی بیشتر خطاهای اتوماسیون را می‌گیرد.
+'''
+
+[[exercise]]
+id = "dicts-predict"
+kind = "predict"
+title = "تنظیمات"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+config = {"retries": 3, "timeout": 10}
+config["retries"] = config["retries"] + 2
+print(config.get("delay", 1) + config["retries"])
+'''
+options = ["6", "5", "4", "Error"]
+answer = 0
+explain = '''
+تعداد تلاش‌ها پنج می‌شود. کلید تأخیر وجود ندارد، پس مقدار پیش‌فرض یعنی یک برمی‌گردد. یک به علاوه‌ی پنج می‌شود شش.
+'''
+
+[[exercise]]
+id = "dicts-parsons"
+kind = "parsons"
+title = "شمردن نتیجه‌ها"
+prompt = '''
+خط‌ها را بچین تا برنامه بشمارد هر نتیجه چند بار آمده و این را چاپ کند. یکی از خط‌ها اضافه است.
+
+```text
+{'ok': 2, 'fail': 1}
+```
+'''
+lines = [
+  'results = ["ok", "fail", "ok"]',
+  'counts = {}',
+  'for r in results:',
+  '    counts[r] = counts.get(r, 0) + 1',
+  'print(counts)',
+]
+distractors = ['    counts[r] = 1']
+explain = '''
+بار اول هر کلید وجود ندارد، پس خواندن امن صفر می‌دهد و یکی اضافه می‌شود. خط اضافه همیشه یک می‌گذاشت و شمارش را خراب می‌کرد.
+'''
+[[exercise.check]]
+label = "شمارش درست است"
+expr = 'counts == {"ok": 2, "fail": 1}'
+
+[[exercise]]
+id = "dicts-code"
+kind = "code"
+title = "کارت مخاطب"
+prompt = '''
+اطلاعات یک مخاطب در یک دیکشنری است. سه کار انجام بده:
+
+اول، یک متن بساز که دقیقاً این باشد:
+
+```text
+Reza works at Acme.
+```
+
+دوم، کلید وضعیت را با مقدار زیر به دیکشنری اضافه کن:
+
+```text
+status = new
+```
+
+سوم، شماره تلفن را به روش امن بخوان. اگر نبود، این متن را بگذار:
+
+```text
+unknown
+```
+'''
+setup = '''
+contact = {"name": "Reza", "company": "Acme", "email": "reza@acme.com"}
+'''
+starter = '''
+line = ""
+phone = ""
+'''
+solution = '''
+line = f"{contact['name']} works at {contact['company']}."
+contact["status"] = "new"
+phone = contact.get("phone", "unknown")
+'''
+hints = [
+  "برای ساختن متن، مقدارها را از خود دیکشنری بخوان.",
+  "برای شماره تلفن از روش گرفتن با مقدار پیش‌فرض استفاده کن.",
+]
+explain = '''
+داخل متن با حرف اف، اگر خودش با گیومه‌ی دوتایی نوشته شده، برای اسم کلیدها از گیومه‌ی تکی استفاده کن.
+'''
+[[exercise.check]]
+label = "متن درست ساخته شد"
+expr = 'line == "Reza works at Acme."'
+[[exercise.check]]
+label = "وضعیت اضافه شد"
+expr = 'contact.get("status") == "new"'
+[[exercise.check]]
+label = "تلفن به روش امن خوانده شد"
+expr = 'phone == "unknown"'

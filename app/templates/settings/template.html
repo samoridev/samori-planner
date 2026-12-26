@@ -1,0 +1,47 @@
+{% from "_icons.html" import icon %}
+<section class="card set" id="template">
+  <h2 class="set-title">الگوی روز کاری</h2>
+  <p class="muted small">هر روز تازه از روی این بلوک‌ها ساخته می‌شود. تغییرها روی روزهایی که از قبل ساخته شده‌اند اثری ندارند.</p>
+  <ul class="edit-list">
+    {% for b in template %}
+    <li class="k-{{ b.kind }}">
+      <details class="edit-item">
+        <summary>
+          <span class="kind-dot"></span>
+          <span class="edit-sum"><strong>{{ b.title }}</strong><small>{{ b.start_time|t }} تا {{ b.end_time|t }}</small></span>
+          {{ icon("edit", 16) }}
+        </summary>
+        <form class="form-grid" method="post" action="/app/settings/template/{{ b.id }}" hx-post="/app/settings/template/{{ b.id }}" hx-target="#template" hx-swap="outerHTML">
+          <label class="field wide"><span class="field-label">عنوان</span><input class="input" name="title" value="{{ b.title }}" required maxlength="120"></label>
+          <label class="field"><span class="field-label">شروع</span><input class="input" type="time" name="start" value="{{ b.start_time|hhmm }}" required></label>
+          <label class="field"><span class="field-label">پایان</span><input class="input" type="time" name="end" value="{{ b.end_time|hhmm }}" required></label>
+          <label class="field wide"><span class="field-label">نوع</span>
+            <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}"{% if k == b.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <div class="actions wide">
+            <button class="btn primary" type="submit">ذخیره</button>
+            <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+          </div>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  <details class="edit-item add">
+    <summary>{{ icon("plus", 16) }}<span>بلوک تازه در الگو</span></summary>
+    <form class="form-grid" method="post" action="/app/settings/template" hx-post="/app/settings/template" hx-target="#template" hx-swap="outerHTML">
+      <label class="field wide"><span class="field-label">عنوان</span><input class="input" name="title" required maxlength="120"></label>
+      <label class="field"><span class="field-label">شروع</span><input class="input" type="time" name="start" value="08:00" required></label>
+      <label class="field"><span class="field-label">پایان</span><input class="input" type="time" name="end" value="09:00" required></label>
+      <label class="field wide"><span class="field-label">نوع</span>
+        <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <button class="btn primary wide" type="submit">افزودن</button>
+    </form>
+  </details>
+
+  <form class="rest-form" method="post" action="/app/settings/rest-days" hx-post="/app/settings/rest-days" hx-target="#template" hx-swap="outerHTML">
+    <span class="field-label">روز استراحت</span>
+    <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in p.rest_days %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div>
+    <button class="btn" type="submit">ذخیره‌ی روز استراحت</button>
+  </form>
+  {% include "settings/_note.html" %}
+</section>

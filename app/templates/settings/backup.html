@@ -1,0 +1,21 @@
+{% from "_icons.html" import icon %}
+<section class="card set" id="backup">
+  <h2 class="set-title">پشتیبان‌گیری</h2>
+  <form method="post" action="/app/settings/backup" hx-post="/app/settings/backup" hx-target="#backup" hx-swap="outerHTML">
+    <div class="rows">
+      <div class="row"><span class="row-text"><strong>پشتیبان شبانه</strong><small>روی سرور، و در تلگرام اگر وصل باشد.</small></span>
+        <input class="input compact" type="time" aria-label="ساعت" name="backup_time" value="{{ p.backup_time }}">
+        <input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="backup_on"{% if p.backup_on %} checked{% endif %}></div>
+    </div>
+    <button class="btn wide" type="submit">ذخیره</button>
+  </form>
+  <p class="muted small">{% if last_backup %}آخرین پشتیبان: {{ last_backup|jalali }}، ساعت {{ last_backup.time()|t }}{% else %}هنوز پشتیبانی ساخته نشده است.{% endif %}</p>
+  {% if backups %}<p class="muted small">{{ backups|length|fa }} نسخه‌ی آخر روی سرور نگه داشته می‌شود.</p>{% endif %}
+  <div class="actions">
+    <form method="post" action="/app/settings/backup/now" hx-post="/app/settings/backup/now" hx-target="#backup" hx-swap="outerHTML">
+      <button class="btn" type="submit">پشتیبان همین حالا</button>
+    </form>
+    <a class="btn ghost" href="/app/settings/backup/download">{{ icon("download", 16) }}<span>دانلود</span></a>
+  </div>
+  {% include "settings/_note.html" %}
+</section>

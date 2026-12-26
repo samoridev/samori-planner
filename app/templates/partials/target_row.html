@@ -1,0 +1,16 @@
+{% from "_icons.html" import icon %}
+<li class="target{% if row.percent >= 100 %} met{% endif %}" id="target-{{ row.key }}">
+  <div class="target-head">
+    <span class="target-label">{{ row.label }}</span>
+    <span class="target-value">{{ (row.value * 60)|hours if row.key == "coding_hours" else row.value|int|fa }} از {{ row.target|int|fa }}</span>
+  </div>
+  <div class="target-body">
+    <div class="bar"><i class="p{{ row.percent }}"></i></div>
+    {% if row.key != "coding_hours" and kind == "week" and has_today %}
+    <form class="stepper" method="post" action="/app/counters/{{ row.key }}" hx-post="/app/counters/{{ row.key }}" hx-target="#target-{{ row.key }}" hx-swap="outerHTML">
+      <button class="icon-btn sm" name="delta" value="-1" aria-label="یکی کم کن">−</button>
+      <button class="icon-btn sm plus" name="delta" value="1" aria-label="یکی اضافه کن">{{ icon("plus", 16) }}</button>
+    </form>
+    {% endif %}
+  </div>
+</li>

@@ -1,0 +1,126 @@
+id = "loops"
+level = 1
+order = 4
+title = "حلقه‌ها"
+summary = "تکرار یک کار برای همه‌ی موردهای یک لیست، جمع زدن و شمردن."
+minutes = 20
+
+lesson = '''
+حلقه یک کار را برای تک‌تک موردهای یک لیست انجام می‌دهد. در هر دور، متغیر حلقه یکی از موردها را نگه می‌دارد.
+
+```python
+prices = [12, 30, 8]
+total = 0
+for price in prices:
+    total = total + price
+print(total)
+```
+
+این الگو را «جمع‌کننده» می‌گوییم: قبل از حلقه یک متغیر با صفر می‌سازی و در هر دور چیزی به آن اضافه می‌کنی.
+
+برای تکرار به تعداد مشخص، از دستور بازه استفاده می‌کنیم. بازه از صفر شروع می‌شود و خود عدد آخر را شامل نمی‌شود.
+
+```python
+for i in range(3):
+    print(i)
+```
+
+شمردن هم همین‌طور است، فقط با یک شرط داخل حلقه:
+
+```python
+words = ["ok", "error", "ok", "error", "error"]
+errors = 0
+for w in words:
+    if w == "error":
+        errors += 1
+print(errors)
+```
+
+> نوشتن به علاوه مساوی، کوتاه‌شده‌ی همان «خودش به علاوه‌ی یک» است.
+'''
+
+[[exercise]]
+id = "loops-predict"
+kind = "predict"
+title = "جمع یک تا چهار"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+total = 0
+for n in range(1, 5):
+    total += n
+print(total)
+'''
+options = ["10", "15", "4", "6"]
+answer = 0
+explain = '''
+این بازه از یک شروع می‌شود و قبل از پنج تمام می‌شود، یعنی یک، دو، سه و چهار. جمعشان ده است.
+'''
+
+[[exercise]]
+id = "loops-parsons"
+kind = "parsons"
+title = "فهرست شماره‌دار"
+prompt = '''
+خط‌ها را بچین تا برنامه این فهرست را چاپ کند. یکی از خط‌ها اضافه است.
+
+```text
+1. email
+2. post
+```
+'''
+lines = [
+  'tasks = ["email", "post"]',
+  'number = 1',
+  'for task in tasks:',
+  '    print(f"{number}. {task}")',
+  '    number += 1',
+]
+distractors = ['number += 1']
+explain = '''
+افزایش شماره باید داخل حلقه باشد، یعنی با فاصله، تا در هر دور یکی زیاد شود. همان خط بدون فاصله فقط یک بار بعد از حلقه اجرا می‌شد.
+'''
+[[exercise.check]]
+label = "خروجی درست است"
+expr = '_out == "1. email\n2. post\n"'
+
+[[exercise]]
+id = "loops-code"
+kind = "code"
+title = "جمع فروش"
+prompt = '''
+مبلغ سفارش‌های امروز در یک لیست است. دو چیز را حساب کن: جمع همه‌ی مبلغ‌ها، و تعداد سفارش‌هایی که چهل یا بیشتر هستند.
+'''
+setup = '''
+amounts = [25, 40, 15, 60, 10]
+'''
+starter = '''
+total = 0
+big_orders = 0
+
+for amount in amounts:
+    pass
+'''
+solution = '''
+total = 0
+big_orders = 0
+
+for amount in amounts:
+    total += amount
+    if amount >= 40:
+        big_orders += 1
+'''
+hints = [
+  "در هر دور، مبلغ را به جمع اضافه کن.",
+  "یک شرط داخل حلقه بگذار و فقط وقتی مبلغ چهل یا بیشتر بود، شمارنده را زیاد کن.",
+]
+explain = '''
+در یک حلقه می‌شود چند چیز را با هم حساب کرد. لازم نیست برای هر کدام یک حلقه‌ی جدا بنویسی.
+'''
+[[exercise.check]]
+label = "جمع مبلغ‌ها درست است"
+expr = 'total == 150'
+[[exercise.check]]
+label = "تعداد سفارش‌های بزرگ درست است"
+expr = 'big_orders == 2'

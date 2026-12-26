@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}تمرین{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">تمرین پایتون</p>
+    <h1 class="date">مسیر یادگیری</h1>
+    {% if current %}<p class="date-sub">سطح {{ current.level.n|fa }}، {{ current.level.title }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="stat-row">
+  <div class="stat"><span class="stat-icon flame{% if streak %} on{% endif %}">{{ icon("flame", 18) }}</span><strong>{{ streak|fa }}</strong><span>روز پشت هم</span></div>
+  <div class="stat"><strong>{{ done_today|fa }}<small> از {{ goal|fa }}</small></strong><span>امروز</span></div>
+  <div class="stat"><strong>{{ reviews|length|fa }}</strong><span>مرور مانده</span></div>
+</section>
+
+{% if next %}
+{% set t = topics[next.topic_id] %}
+<a class="card cta" href="/app/practice/x/{{ next.id }}">
+  <span class="cta-label">{% if is_review %}وقت مرور است{% else %}تمرین بعدی{% endif %}</span>
+  <h2 class="cta-title">{{ next.title }}</h2>
+  <p class="muted small">{{ t.title }}</p>
+  <span class="kind-chip">{{ exercise_kinds[next.kind] }}</span>
+  <span class="cta-go">{{ icon("arrow", 22) }}</span>
+</a>
+{% else %}
+<section class="card"><p class="muted">همه‌ی تمرین‌های باز را حل کرده‌ای. سطح بعدی به‌زودی اضافه می‌شود.</p></section>
+{% endif %}
+
+{% if reviews|length > 1 %}
+<section class="card">
+  <h2 class="card-title">مرورهای امروز</h2>
+  <ul class="link-list">
+    {% for ex in reviews %}
+    <li><a href="/app/practice/x/{{ ex.id }}"><span>{{ ex.title }}</span>{{ icon("chev-l", 16) }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% for s in states %}
+<section class="card level{% if not s.unlocked %} locked{% endif %}{% if current and current.level.n == s.level.n %} current{% endif %}">
+  <div class="level-head">
+    <span class="level-num">{{ s.level.n|fa }}</span>
+    <div class="level-text">
+      <h2 class="card-title">{{ s.level.title }}</h2>
+      <p class="muted small">{{ s.level.summary }}</p>
+    </div>
+  </div>
+  {% if s.coming_soon %}
+    <p class="lock-note">{{ icon("clock", 14) }}<span>به‌زودی</span></p>
+  {% elif not s.unlocked %}
+    <p class="lock-note">{{ icon("lock", 14) }}<span>با حل شصت درصد سطح قبل باز می‌شود.</span></p>
+  {% else %}
+    <div class="bar"><i class="p{{ s.percent }}"></i></div>
+    <p class="muted small">{{ s.solved|fa }} از {{ s.total|fa }} تمرین</p>
+    <ul class="topic-list">
+      {% for topic in s.level.topics %}
+      {% set n_done = namespace(v=0) %}
+      {% for e in topic.exercises %}{% if progress.get(e.id) and progress[e.id].solved %}{% set n_done.v = n_done.v + 1 %}{% endif %}{% endfor %}
+      <li>
+        <a class="topic{% if n_done.v == topic.exercises|length %} complete{% endif %}" href="/app/practice/topic/{{ topic.id }}">
+          <span class="topic-state">{% if n_done.v == topic.exercises|length %}{{ icon("check", 14) }}{% else %}{{ n_done.v|fa }}/{{ topic.exercises|length|fa }}{% endif %}</span>
+          <span class="topic-text"><strong>{{ topic.title }}</strong><span class="muted small">{{ topic.summary }}</span></span>
+          {{ icon("chev-l", 16) }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

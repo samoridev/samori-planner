@@ -1,0 +1,26 @@
+{# Today's routines. Needs: routines, d, is_past. #}
+{% from "_icons.html" import icon %}
+<section class="card" id="routines">
+  <div class="card-head">
+    <h2 class="card-title">کارهای تکراری</h2>
+    <a class="pill-link" href="/app/settings#routines">{{ icon("repeat", 14) }}<span>مدیریت</span></a>
+  </div>
+  {% if routines %}
+  <ul class="routine-list">
+    {% for item in routines %}{% set r = item.routine %}
+    <li class="routine{% if item.done %} done{% endif %}">
+      <form method="post" action="/app/routines/{{ r.id }}/check" hx-post="/app/routines/{{ r.id }}/check" hx-target="#routines" hx-swap="outerHTML">
+        <input type="hidden" name="d" value="{{ d.isoformat() }}">
+        <button class="routine-btn" type="submit" aria-pressed="{{ 'true' if item.done else 'false' }}">
+          <span class="tick">{{ icon("check", 14) }}</span>
+          <span class="routine-title">{{ r.title }}</span>
+          <span class="routine-time">{% if r.remind %}{{ icon("bell", 13) }}{% endif %}{{ r.time|t }}</span>
+        </button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted small">برای این روز کار تکراری نداری. از تنظیمات اضافه کن.</p>
+  {% endif %}
+</section>

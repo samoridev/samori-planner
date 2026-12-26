@@ -1,0 +1,14 @@
+<section class="card set" id="targets">
+  <h2 class="set-title">هدف‌های هفتگی</h2>
+  <form method="post" action="/app/settings/targets" hx-post="/app/settings/targets" hx-target="#targets" hx-swap="outerHTML">
+    <div class="rows">
+      {% for key, label, unit in targets_meta %}
+      <label class="row"><span class="row-text"><strong>{{ label }}</strong><small>{{ unit }} در هفته</small></span>
+        <input class="input compact num" type="number" inputmode="numeric" min="0" max="200" name="{{ key }}" value="{{ p.targets.get(key, 0) }}" dir="ltr"></label>
+      {% endfor %}
+    </div>
+    <p class="muted small">ساعت کدنویسی خودکار از زمان واقعی بلوک‌های یادگیری و نمونه‌کار حساب می‌شود. بقیه را در صفحه‌ی پیشرفت با یک ضربه اضافه کن.</p>
+    <button class="btn primary wide" type="submit">ذخیره</button>
+    {% include "settings/_note.html" %}
+  </form>
+</section>

@@ -1,0 +1,129 @@
+id = "functions"
+level = 1
+order = 6
+title = "تابع‌ها"
+summary = "بسته‌بندی یک کار با یک اسم، گرفتن ورودی و برگرداندن نتیجه."
+minutes = 20
+
+lesson = '''
+تابع یک تکه کد با یک اسم است که هر بار لازم شد صدایش می‌زنی. ورودی‌ها را داخل پرانتز می‌گیرد و نتیجه را با دستور بازگشت پس می‌دهد.
+
+```python
+def add_tax(price, rate=0.1):
+    return price + price * rate
+
+print(add_tax(100))
+print(add_tax(100, 0.2))
+```
+
+ورودی دوم یک مقدار پیش‌فرض دارد. اگر موقع صدا زدن چیزی برایش نفرستی، همان پیش‌فرض به کار می‌رود.
+
+فرق بازگشت با چاپ مهم است. بازگشت نتیجه را پس می‌دهد تا بتوانی نگهش داری یا با آن کار کنی. چاپ فقط نشانش می‌دهد و تابع در عمل هیچ چیز پس نمی‌دهد.
+
+```python
+def show(x):
+    print(x)
+
+result = show(5)
+print(result)
+```
+
+خط آخر این را چاپ می‌کند، یعنی «هیچ»:
+
+```text
+None
+```
+
+> یک تابع خوب یک کار مشخص انجام می‌دهد و اسمش همان کار را می‌گوید.
+'''
+
+[[exercise]]
+id = "functions-predict"
+kind = "predict"
+title = "تابع در تابع"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+def double(x):
+    return x * 2
+
+def describe(n):
+    return f"{n} -> {double(n)}"
+
+print(describe(4))
+'''
+options = ["4 -> 8", "8 -> 16", "4 -> 4", "Error"]
+answer = 0
+explain = '''
+تابع دوم، اول خود عدد را می‌نویسد و بعد نتیجه‌ی تابع اول را. یک تابع می‌تواند تابع دیگری را صدا بزند.
+'''
+
+[[exercise]]
+id = "functions-parsons"
+kind = "parsons"
+title = "قالب قیمت"
+prompt = '''
+خط‌ها را بچین تا یک تابع قیمت را گرد کند و همراه واحد پول برگرداند. برنامه در آخر این را چاپ می‌کند. یکی از خط‌ها اضافه است.
+
+```text
+20.0 USD
+```
+'''
+lines = [
+  'def format_price(amount, currency="USD"):',
+  '    rounded = round(amount, 2)',
+  '    return f"{rounded} {currency}"',
+  'print(format_price(19.999))',
+]
+distractors = ['    print(f"{rounded} {currency}")']
+explain = '''
+تابع باید نتیجه را برگرداند، نه اینکه خودش چاپ کند. این‌طوری هر جای دیگر برنامه هم می‌تواند از آن استفاده کند.
+'''
+[[exercise.check]]
+label = "خروجی درست است"
+expr = '_out == "20.0 USD\n"'
+[[exercise.check]]
+label = "تابع نتیجه را برمی‌گرداند"
+expr = 'format_price(5) == "5 USD"'
+
+[[exercise]]
+id = "functions-code"
+kind = "code"
+title = "بررسی ایمیل"
+prompt = '''
+تابعی بنویس که یک ایمیل بگیرد و بگوید ظاهرش درست است یا نه. اسم تابع این است:
+
+```python
+def is_valid_email(email):
+```
+
+ایمیل وقتی درست است که هر سه شرط را داشته باشد: علامت ات داشته باشد، نقطه داشته باشد و هیچ فاصله‌ای نداشته باشد. تابع باید درست یا غلط برگرداند.
+'''
+starter = '''
+def is_valid_email(email):
+    return False
+'''
+solution = '''
+def is_valid_email(email):
+    return "@" in email and "." in email and " " not in email
+'''
+hints = [
+  "برای هر شرط از کلمه‌ی داخل استفاده کن.",
+  "سه شرط را با «و» به هم وصل کن و نتیجه را مستقیم برگردان.",
+]
+explain = '''
+نتیجه‌ی یک مقایسه خودش درست یا غلط است، پس لازم نیست جدا شرط بنویسی. می‌توانی همان را برگردانی.
+'''
+[[exercise.check]]
+label = "یک ایمیل درست، درست شناخته شد"
+expr = 'is_valid_email("ali@acme.com") is True'
+[[exercise.check]]
+label = "بدون علامت ات، غلط است"
+expr = 'is_valid_email("ali.acme.com") is False'
+[[exercise.check]]
+label = "با فاصله، غلط است"
+expr = 'is_valid_email("ali @acme.com") is False'
+[[exercise.check]]
+label = "بدون نقطه، غلط است"
+expr = 'is_valid_email("ali@acmecom") is False'

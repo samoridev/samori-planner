@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="/app/" aria-label="امروز">
+    <img class="wordmark" src="/app/static/brand/wordmark-white.png" alt="SAMORI" width="88" height="16">
+  </a>
+  {% block topbar_end %}{% endblock %}
+</header>
+
+<main class="page" id="page">
+{% block content %}{% endblock %}
+</main>
+
+<nav class="tabbar" aria-label="بخش‌ها">
+  <a href="/app/" class="tab{% if tab == 'today' %} on{% endif %}"{% if tab == 'today' %} aria-current="page"{% endif %}>
+    {{ icon("today", 24) }}<span>امروز</span>
+  </a>
+  <a href="/app/practice" class="tab{% if tab == 'practice' %} on{% endif %}"{% if tab == 'practice' %} aria-current="page"{% endif %}>
+    {{ icon("practice", 24) }}<span>تمرین</span>
+  </a>
+  <a href="/app/progress" class="tab{% if tab == 'progress' %} on{% endif %}"{% if tab == 'progress' %} aria-current="page"{% endif %}>
+    {{ icon("progress", 24) }}<span>پیشرفت</span>
+  </a>
+  <a href="/app/settings" class="tab{% if tab == 'settings' %} on{% endif %}"{% if tab == 'settings' %} aria-current="page"{% endif %}>
+    {{ icon("settings", 24) }}<span>تنظیمات</span>
+  </a>
+</nav>
+{% endblock %}

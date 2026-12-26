@@ -1,0 +1,40 @@
+{# A task list with its add form. Needs: tasks, group (block id or None), d. #}
+{% from "_icons.html" import icon %}
+{% set gid = "tasks-" ~ (group if group is not none else "loose") %}
+<div class="tasks" id="{{ gid }}">
+  {% if tasks %}
+  <ul class="task-list">
+    {% for t in tasks %}
+    <li class="task{% if t.done %} done{% endif %}{% if t.important %} important{% endif %}">
+      <form method="post" action="/app/tasks/{{ t.id }}/toggle" hx-post="/app/tasks/{{ t.id }}/toggle" hx-target="#{{ gid }}" hx-swap="outerHTML">
+        <button class="tick" type="submit" aria-label="{% if t.done %}برگرداندن{% else %}انجام شد{% endif %}">{{ icon("check", 14) }}</button>
+      </form>
+      <span class="task-title">{{ t.title }}</span>
+      {% if t.important %}<span class="task-star" aria-label="مهم">{{ icon("star", 14) }}</span>{% endif %}
+      <details class="task-menu">
+        <summary aria-label="گزینه‌ها"><span></span><span></span><span></span></summary>
+        <div class="task-menu-body">
+          <form method="post" action="/app/tasks/{{ t.id }}/star" hx-post="/app/tasks/{{ t.id }}/star" hx-target="#{{ gid }}" hx-swap="outerHTML">
+            <button type="submit">{{ icon("star", 16) }}<span>{% if t.important %}برداشتن از مهم‌ها{% else %}مهم{% endif %}</span></button>
+          </form>
+          {% if not t.done %}
+          <form method="post" action="/app/tasks/{{ t.id }}/tomorrow" hx-post="/app/tasks/{{ t.id }}/tomorrow" hx-target="#{{ gid }}" hx-swap="outerHTML">
+            <button type="submit">{{ icon("arrow", 16) }}<span>انتقال به روز بعد</span></button>
+          </form>
+          {% endif %}
+          <form method="post" action="/app/tasks/{{ t.id }}/delete" hx-post="/app/tasks/{{ t.id }}/delete" hx-target="#{{ gid }}" hx-swap="outerHTML">
+            <button type="submit" class="danger-text">{{ icon("trash", 16) }}<span>حذف</span></button>
+          </form>
+        </div>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="task-add" method="post" action="/app/day/{{ d.isoformat() }}/tasks"
+        hx-post="/app/day/{{ d.isoformat() }}/tasks" hx-target="#{{ gid }}" hx-swap="outerHTML">
+    <input type="hidden" name="block_id" value="{{ group if group is not none else '' }}">
+    <input class="input slim" name="title" placeholder="کار تازه" required maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="کار تازه">
+    <button class="icon-btn sm" type="submit" aria-label="افزودن کار">{{ icon("plus", 18) }}</button>
+  </form>
+</div>

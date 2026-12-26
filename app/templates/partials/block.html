@@ -1,0 +1,69 @@
+{# One block of the day. Needs: block, groups, d, is_today, is_past, now, summary, kinds. #}
+{% from "_icons.html" import icon %}
+{% set b = block %}
+{% if edit %}
+<article class="block editing k-{{ b.kind }}" id="block-{{ b.id }}">
+  <div class="block-rail"><span class="dot"></span></div>
+  <form class="block-body form-grid" method="post" action="/app/blocks/{{ b.id }}"
+        hx-post="/app/blocks/{{ b.id }}" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">
+    <label class="field wide"><span class="field-label">عنوان</span>
+      <input class="input" name="title" value="{{ b.title }}" required maxlength="120" autocomplete="off"></label>
+    <label class="field"><span class="field-label">شروع</span>
+      <input class="input" type="time" name="start" value="{{ b.start_time|hhmm }}" required></label>
+    <label class="field"><span class="field-label">پایان</span>
+      <input class="input" type="time" name="end" value="{{ b.end_time|hhmm }}" required></label>
+    <label class="field wide"><span class="field-label">نوع</span>
+      <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}"{% if k == b.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    {% if error %}<p class="error wide" role="alert">{{ error }}</p>{% endif %}
+    <div class="actions wide">
+      <button class="btn primary" type="submit">ذخیره</button>
+      <button class="btn ghost" type="button" hx-get="/app/blocks/{{ b.id }}" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">انصراف</button>
+      <button class="btn danger" type="submit" formaction="/app/blocks/{{ b.id }}/delete"
+              hx-post="/app/blocks/{{ b.id }}/delete" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">{{ icon("trash", 16) }}<span>حذف</span></button>
+    </div>
+  </form>
+</article>
+{% else %}
+{% set is_now = summary and summary.current and summary.current.id == b.id %}
+{% set tasks = groups.get(b.id, []) %}
+<article class="block k-{{ b.kind }} s-{{ b.status }}{% if is_now %} is-now{% endif %}" id="block-{{ b.id }}">
+  <div class="block-rail"><span class="dot">{% if b.status == "done" %}{{ icon("check", 12) }}{% endif %}</span></div>
+  <div class="block-body">
+    <header class="block-head">
+      <div class="block-head-text">
+        <p class="block-time">{{ b.start_time|t }} تا {{ b.end_time|t }}</p>
+        <h3 class="block-title">{{ b.title }}</h3>
+      </div>
+      <span class="kind-chip">{{ kinds.get(b.kind, "") }}</span>
+    </header>
+
+    {% if b.status == "active" %}
+      <p class="block-meta live"><span class="pulse"></span><span data-since="{{ b.started_at.isoformat() }}">{{ actual_minutes(b)|dur }}</span><span>از شروع</span></p>
+    {% elif b.status == "done" %}
+      <p class="block-meta">انجام شد، {{ actual_minutes(b)|dur }}</p>
+    {% elif b.status == "skipped" %}
+      <p class="block-meta">رد شد</p>
+    {% endif %}
+
+    {% set group = b.id %}
+    {% include "partials/tasks.html" %}
+
+    <form class="block-actions" method="post" action="/app/blocks/{{ b.id }}/act"
+          hx-post="/app/blocks/{{ b.id }}/act" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">
+      {% if b.status == "planned" %}
+        {% if is_today %}<button class="btn sm primary" name="action" value="start">{{ icon("play", 14) }}<span>شروع</span></button>{% endif %}
+        <button class="btn sm" name="action" value="done">{{ icon("check", 16) }}<span>انجام شد</span></button>
+      {% elif b.status == "active" %}
+        <button class="btn sm primary" name="action" value="finish">{{ icon("stop", 14) }}<span>پایان</span></button>
+      {% else %}
+        <button class="btn sm ghost" name="action" value="reset">{{ icon("undo", 16) }}<span>برگرداندن</span></button>
+      {% endif %}
+      <span class="block-tools">
+      {% if b.status == "planned" %}<button class="icon-btn sm" name="action" value="skip" aria-label="رد کردن بلوک" title="رد کردن">{{ icon("skip", 18) }}</button>{% endif %}
+      <button class="icon-btn sm" type="button" aria-label="ویرایش بلوک" title="ویرایش"
+              hx-get="/app/blocks/{{ b.id }}/edit" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">{{ icon("edit", 18) }}</button>
+      </span>
+    </form>
+  </div>
+</article>
+{% endif %}

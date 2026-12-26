@@ -1,0 +1,118 @@
+id = "variables"
+level = 1
+order = 1
+title = "متغیر و چاپ"
+summary = "نگه داشتن مقدار با یک اسم، فرق عدد و متن، و ساختن پیام از چند مقدار."
+minutes = 15
+
+lesson = '''
+متغیر یک اسم است برای نگه داشتن یک مقدار. با علامت مساوی مقدار را در آن می‌گذاری و بعد هر جا لازم بود با همان اسم صدایش می‌زنی. دستور چاپ هم هر چیزی را روی صفحه نشان می‌دهد.
+
+```python
+name = "Sara"
+age = 30
+print(name)
+print(age + 1)
+```
+
+متن را داخل گیومه می‌نویسیم و عدد را بدون گیومه. اگر عدد را داخل گیومه بگذاری، دیگر عدد نیست و متن حساب می‌شود. جمع دو متن یعنی چسباندن آن‌ها به هم.
+
+```python
+print(2 + 3)
+print("2" + "3")
+```
+
+برای ساختن یک متن از چند مقدار، راحت‌ترین راه این است: قبل از گیومه حرف اف بگذار و اسم متغیرها را داخل آکولاد بنویس.
+
+```python
+city = "New York"
+hours = 10
+print(f"I live in {city} and study {hours} hours a day")
+```
+
+> در اتوماسیون تقریباً همه‌ی پیام‌ها همین‌طور ساخته می‌شوند: یک قالب ثابت و چند جای خالی که با داده پر می‌شوند.
+'''
+
+[[exercise]]
+id = "variables-predict"
+kind = "predict"
+title = "متن ضرب در عدد"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+a = "7"
+b = 3
+print(a * b)
+'''
+options = ["21", "777", "10", "Error"]
+answer = 1
+explain = '''
+اولی داخل گیومه است، پس متن است نه عدد. ضرب متن در عدد، آن متن را همان تعداد بار پشت هم تکرار می‌کند.
+'''
+
+[[exercise]]
+id = "variables-parsons"
+kind = "parsons"
+title = "پیام خوشامد"
+prompt = '''
+خط‌ها را به ترتیب درست بچین تا برنامه دقیقاً این را چاپ کند. یکی از خط‌ها اضافه است.
+
+```text
+Hello, Ali! You have 3 new messages.
+```
+'''
+lines = [
+  'name = "Ali"',
+  'count = 2',
+  'count = count + 1',
+  'print(f"Hello, {name}! You have {count} new messages.")',
+]
+distractors = ['print("Hello, name! You have count new messages.")']
+explain = '''
+هر متغیر باید قبل از استفاده ساخته شود. خط اضافه، اسم متغیرها را بدون آکولاد نوشته بود، پس همان کلمه‌ها چاپ می‌شدند نه مقدارشان.
+'''
+[[exercise.check]]
+label = "خروجی دقیقاً همان پیام است"
+expr = '_out == "Hello, Ali! You have 3 new messages.\n"'
+
+[[exercise]]
+id = "variables-code"
+kind = "code"
+title = "قالب گزارش روزانه"
+prompt = '''
+متغیری که پیام را نگه می‌دارد خالی است. آن را با کمک دو متغیر بالایی بساز تا دقیقاً این متن شود، بعد چاپش کن.
+
+```text
+Mina finished 4 tasks today.
+```
+
+اسم و عدد را دستی تایپ نکن. از خود متغیرها استفاده کن.
+'''
+starter = '''
+first_name = "Mina"
+tasks_done = 4
+
+message = ""
+print(message)
+'''
+solution = '''
+first_name = "Mina"
+tasks_done = 4
+
+message = f"{first_name} finished {tasks_done} tasks today."
+print(message)
+'''
+hints = [
+  "قبل از گیومه‌ی اول، حرف اف بگذار.",
+  "اسم هر متغیر را داخل آکولاد بنویس تا مقدارش جایش بنشیند.",
+]
+explain = '''
+با این روش اگر فردا اسم یا عدد عوض شود، پیام خودش درست ساخته می‌شود.
+'''
+[[exercise.check]]
+label = "پیام دقیقاً درست است"
+expr = 'message == "Mina finished 4 tasks today."'
+[[exercise.check]]
+label = "پیام چاپ شده است"
+expr = '"Mina finished 4 tasks today." in _out'

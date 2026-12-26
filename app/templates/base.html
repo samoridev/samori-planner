@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="برنامه">
   <meta name="format-detection" content="telephone=no">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "historyCacheSize": 0, "scrollIntoViewOnBoost": false}'>
   <title>{% block title %}برنامه‌ی روزانه{% endblock %}</title>
   <link rel="manifest" href="/app/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/static/icons/apple-touch-icon.png">
@@ -19,8 +20,10 @@
   <link rel="stylesheet" href="/app/static/css/app.css?v={{ version }}">
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}"{% block body_attrs %}{% endblock %}>
 {% block body %}{% endblock %}
+<script src="/app/static/vendor/htmx.min.js?v=2.0.11" defer></script>
+<script type="module" src="/app/static/js/app.js?v={{ version }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

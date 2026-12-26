@@ -1,0 +1,118 @@
+id = "strings"
+level = 1
+order = 7
+title = "کار با متن"
+summary = "تمیز کردن، تکه کردن و سر هم کردن متن؛ کار هر روز با پست‌ها و پیام‌ها."
+minutes = 20
+
+lesson = '''
+متن‌هایی که از کاربر، فرم یا تلگرام می‌آیند معمولاً نامرتب‌اند: فاصله‌ی اضافه، حروف بزرگ و کوچک قاطی، یا چند مقدار چسبیده به هم. این چند روش بیشتر کارها را حل می‌کنند.
+
+```python
+raw = "  New Post: Python Tips  "
+clean = raw.strip()
+print(clean.lower())
+print(clean.replace("Post", "Video"))
+```
+
+روش اول فاصله‌های اول و آخر را برمی‌دارد. دومی همه را کوچک می‌کند. سومی یک تکه را با تکه‌ی دیگر عوض می‌کند. هیچ‌کدام متن اصلی را عوض نمی‌کنند؛ یک متن تازه برمی‌گردانند.
+
+```python
+words = "n8n,python,sql".split(",")
+print(words)
+print(" | ".join(words))
+print(clean.startswith("New"))
+```
+
+تکه کردن، متن را از جای یک علامت می‌بُرد و لیست می‌دهد. اگر علامتی ندهی، از روی فاصله‌ها می‌بُرد. پیوند زدن برعکس آن است: یک لیست را با یک علامت بین موردها به متن تبدیل می‌کند.
+
+> ترکیب تکه کردن و پیوند زدن، راه سریع پاک کردن فاصله‌های تکراری وسط متن است.
+'''
+
+[[exercise]]
+id = "strings-predict"
+kind = "predict"
+title = "برچسب‌ها"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+tags = " #AI #python #n8n "
+parts = tags.strip().split(" ")
+print(len(parts), parts[1].lower())
+'''
+options = ["3 #python", "4 #python", "3 #ai", "Error"]
+answer = 0
+explain = '''
+بعد از برداشتن فاصله‌های دو طرف، سه برچسب می‌ماند. خانه‌ی یک، دومین برچسب است که از قبل هم کوچک بود.
+'''
+
+[[exercise]]
+id = "strings-parsons"
+kind = "parsons"
+title = "جدا کردن هشتگ‌ها"
+prompt = '''
+خط‌ها را بچین تا هشتگ‌های یک پست جدا شوند و این چاپ شود. یکی از خط‌ها اضافه است.
+
+```text
+['#python', '#automation']
+```
+'''
+lines = [
+  'post = "Learning #python for #automation today"',
+  'words = post.split()',
+  'tags = []',
+  'for w in words:',
+  '    if w.startswith("#"):',
+  '        tags.append(w)',
+  'print(tags)',
+]
+distractors = ['        tags = w']
+explain = '''
+هر کلمه‌ای که با علامت هشتگ شروع شود به لیست اضافه می‌شود. خط اضافه به‌جای اضافه کردن، کل لیست را با یک کلمه عوض می‌کرد.
+'''
+[[exercise.check]]
+label = "هشتگ‌ها درست جدا شدند"
+expr = 'tags == ["#python", "#automation"]'
+
+[[exercise]]
+id = "strings-code"
+kind = "code"
+title = "آدرس پست"
+prompt = '''
+تابعی بنویس که عنوان یک پست را به آدرس صفحه تبدیل کند: همه‌ی حروف کوچک، بدون فاصله‌ی اول و آخر، و بین کلمه‌ها یک خط تیره. اسم تابع:
+
+```python
+def slugify(title):
+```
+
+مثال:
+
+```text
+"  My   First  Post " -> "my-first-post"
+```
+'''
+starter = '''
+def slugify(title):
+    return title
+'''
+solution = '''
+def slugify(title):
+    return "-".join(title.lower().split())
+'''
+hints = [
+  "اگر تکه کردن را بدون علامت صدا بزنی، فاصله‌های تکراری هم حذف می‌شوند.",
+  "بعد لیست کلمه‌ها را با خط تیره پیوند بزن.",
+]
+explain = '''
+تکه کردن بدون علامت، همه‌ی فاصله‌ها را با هم کنار می‌گذارد. برای همین یک خط کد کافی است.
+'''
+[[exercise.check]]
+label = "دو کلمه درست تبدیل شد"
+expr = 'slugify("Hello World") == "hello-world"'
+[[exercise.check]]
+label = "فاصله‌های اول و آخر حذف شد"
+expr = 'slugify("  Python Tips 2026 ") == "python-tips-2026"'
+[[exercise.check]]
+label = "فاصله‌های تکراری وسط درست شد"
+expr = 'slugify("My   First  Post") == "my-first-post"'

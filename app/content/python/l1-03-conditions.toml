@@ -1,0 +1,129 @@
+id = "conditions"
+level = 1
+order = 3
+title = "شرط‌ها"
+summary = "تصمیم گرفتن در برنامه: اگر این شد این کار، وگرنه آن کار."
+minutes = 15
+
+lesson = '''
+با شرط به برنامه می‌گوییم فقط وقتی چیزی درست است کاری را انجام بده. اولین شرطی که درست باشد اجرا می‌شود و بقیه نادیده گرفته می‌شوند.
+
+```python
+score = 72
+if score >= 90:
+    print("excellent")
+elif score >= 60:
+    print("passed")
+else:
+    print("try again")
+```
+
+خط‌های زیر هر شرط باید چهار فاصله جلوتر باشند. پایتون از همین فاصله می‌فهمد کدام خط‌ها مال کدام شرط‌اند.
+
+برای مقایسه از این علامت‌ها استفاده می‌کنیم: مساوی بودن با دو علامت مساوی، مساوی نبودن، بزرگ‌تر و کوچک‌تر. چند شرط را هم می‌شود با «و» و «یا» به هم وصل کرد.
+
+```python
+is_weekday = True
+hour = 10
+if is_weekday and 9 <= hour < 17:
+    print("work time")
+
+if "error" in "fatal error: disk full":
+    print("found it")
+```
+
+شرط آخر بررسی می‌کند که یک متن داخل متن دیگری هست یا نه.
+
+> یک مساوی یعنی مقدار گذاشتن. دو مساوی یعنی مقایسه کردن. قاطی کردن این دو خیلی پیش می‌آید.
+'''
+
+[[exercise]]
+id = "conditions-predict"
+kind = "predict"
+title = "کد وضعیت"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+status = 404
+if status == 200:
+    print("ok")
+elif status >= 500:
+    print("server error")
+elif status >= 400:
+    print("client error")
+else:
+    print("other")
+'''
+options = ["ok", "server error", "client error", "other"]
+answer = 2
+explain = '''
+چهارصد و چهار نه دویست است و نه از پانصد بزرگ‌تر. اولین شرطی که درست است، بزرگ‌تر یا مساوی چهارصد است.
+'''
+
+[[exercise]]
+id = "conditions-parsons"
+kind = "parsons"
+title = "سرد یا گرم"
+prompt = '''
+خط‌ها را بچین تا برنامه برای دمای پنج درجه این را چاپ کند. یکی از خط‌ها اضافه است و فاصله‌ی اول خط‌ها از قبل درست است.
+
+```text
+cold
+```
+'''
+lines = [
+  'temp = 5',
+  'if temp < 10:',
+  '    print("cold")',
+  'else:',
+  '    print("warm")',
+]
+distractors = ['if temp > 10:']
+explain = '''
+پنج از ده کوچک‌تر است، پس شاخه‌ی اول اجرا می‌شود و شاخه‌ی دیگر نادیده گرفته می‌شود.
+'''
+[[exercise.check]]
+label = "خروجی درست است"
+expr = '_out == "cold\n"'
+
+[[exercise]]
+id = "conditions-code"
+kind = "code"
+title = "اولویت پیام"
+prompt = '''
+یک پیام از سیستم هشدار رسیده است. اگر داخل آن کلمه‌ی زیر بود، اولویت را بالا بگذار، وگرنه پایین.
+
+```text
+URGENT
+```
+
+مقدار اولویت باید یکی از این دو متن باشد:
+
+```text
+high
+low
+```
+'''
+setup = '''
+message = "URGENT: server is down"
+'''
+starter = '''
+priority = ""
+'''
+solution = '''
+if "URGENT" in message:
+    priority = "high"
+else:
+    priority = "low"
+'''
+hints = [
+  "برای اینکه ببینی یک متن داخل متن دیگر هست، از کلمه‌ی داخل استفاده کن.",
+  "یک شرط با یک شاخه‌ی وگرنه کافی است.",
+]
+explain = '''
+همین الگو در هر جریان کاری که پیام‌ها را دسته‌بندی می‌کند به کار می‌رود.
+'''
+[[exercise.check]]
+label = "اولویت بالا تشخیص داده شد"
+expr = 'priority == "high"'

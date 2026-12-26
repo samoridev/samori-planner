@@ -44,12 +44,16 @@ def is_logged_in(request: Request) -> bool:
 
 
 def require_page_login(request: Request) -> None:
-    """For HTML pages: send a visitor who is not logged in to the login page."""
-    if not is_logged_in(request):
-        raise HTTPException(
-            status_code=status.HTTP_303_SEE_OTHER,
-            headers={"Location": "/app/login"},
-        )
+    """For HTML pages: send a visitor who is not logged in to the login page.
+
+    HTMX requests get a header instead, so the whole page goes to the login page
+    rather than the login form appearing inside a card.
+    """
+    if is_logged_in(request):
+        return
+    if request.headers.get("HX-Request") == "true":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, headers={"HX-Redirect": "/app/login"})
+    raise HTTPException(status_code=status.HTTP_303_SEE_OTHER, headers={"Location": "/app/login"})
 
 
 def require_api_login(request: Request) -> None:

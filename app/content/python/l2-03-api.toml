@@ -1,0 +1,175 @@
+id = "api"
+level = 2
+order = 3
+title = "جواب سرویس‌ها و تلاش دوباره"
+summary = "کد وضعیت، تشخیص خطای ما از خطای سرور، و تلاش دوباره‌ی درست."
+minutes = 25
+
+lesson = '''
+هر جوابی که از یک سرویس می‌رسد یک کد وضعیت دارد. قبل از دست زدن به داده، اول این کد را نگاه کن.
+
+```python
+response = {"status": 200, "data": {"temp": 21}}
+
+if response["status"] == 200:
+    print(response["data"]["temp"])
+elif response["status"] == 404:
+    print("not found")
+```
+
+کدهای دویست یعنی موفق. چهارصدها یعنی درخواست ما ایراد دارد، مثلاً کلید غلط یا آدرس اشتباه، و تکرارش فایده ندارد. پانصدها یعنی سرور مشکل دارد و ممکن است چند لحظه بعد درست شود. کد چهارصد و بیست و نه یعنی زیادی درخواست فرستادی و باید کمی صبر کنی.
+
+پس فقط وقتی دوباره تلاش کن که مشکل از سمت سرور است، و هر بار کمی بیشتر صبر کن:
+
+```python
+import time
+
+def call_with_retry(fetch, attempts=3):
+    for attempt in range(1, attempts + 1):
+        response = fetch()
+        if response["status"] < 500:
+            return response
+        time.sleep(0.1 * attempt)
+    return response
+```
+
+در کار واقعی، به‌جای این دیکشنری‌ها یک کتابخانه جواب واقعی را برمی‌گرداند و کد وضعیت را این‌طور می‌خوانی:
+
+```python
+import requests
+res = requests.get("https://api.example.com/items", timeout=10)
+print(res.status_code)
+```
+
+> همیشه برای تلاش‌ها سقف بگذار. تلاش بی‌پایان یعنی یک سرور خراب، برنامه‌ی تو را هم برای همیشه گیر می‌اندازد.
+'''
+
+[[exercise]]
+id = "api-predict"
+kind = "predict"
+title = "چند بار تلاش؟"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+responses = [{"status": 503}, {"status": 500}, {"status": 200, "data": "ok"}]
+tries = 0
+for r in responses:
+    tries += 1
+    if r["status"] == 200:
+        break
+print(tries, r.get("data", "none"))
+'''
+options = ["3 ok", "1 none", "2 none", "3 none"]
+answer = 0
+explain = '''
+دو جواب اول خطای سرورند، پس حلقه ادامه می‌دهد. سومی موفق است و دستور شکستن، حلقه را تمام می‌کند. متغیر حلقه بعد از حلقه همان آخرین جواب را نگه می‌دارد.
+'''
+
+[[exercise]]
+id = "api-parsons"
+kind = "parsons"
+title = "تلاش دوباره یا نه؟"
+prompt = '''
+خط‌ها را بچین تا تابع بگوید با این کد وضعیت باید دوباره تلاش کرد یا نه: فقط برای چهارصد و بیست و نه و پانصدها. یکی از خط‌ها اضافه است.
+
+```text
+True False
+```
+'''
+lines = [
+  'def should_retry(status):',
+  '    if status == 429 or status >= 500:',
+  '        return True',
+  '    return False',
+  'print(should_retry(503), should_retry(404))',
+]
+distractors = ['    if status >= 400:']
+explain = '''
+خط اضافه برای همه‌ی چهارصدها دوباره تلاش می‌کرد. ولی وقتی کلید یا آدرس غلط است، تکرار فقط وقت تلف می‌کند.
+'''
+[[exercise.check]]
+label = "چهارصد و بیست و نه، بله"
+expr = 'should_retry(429) is True'
+[[exercise.check]]
+label = "پانصد، بله"
+expr = 'should_retry(500) is True'
+[[exercise.check]]
+label = "چهارصد و چهار، نه"
+expr = 'should_retry(404) is False'
+[[exercise.check]]
+label = "دویست، نه"
+expr = 'should_retry(200) is False'
+
+[[exercise]]
+id = "api-code"
+kind = "code"
+title = "تلاش دوباره‌ی درست"
+prompt = '''
+یک سرویس ساختگی آماده است: هر بار صدایش بزنی، جواب بعدی را از لیستی که خودت دادی برمی‌گرداند و تعداد صدا زدن‌ها را هم می‌شمارد.
+
+تابعی بنویس که سرویس را صدا بزند و اگر جواب خطای سرور یا چهارصد و بیست و نه بود، دوباره تلاش کند؛ حداکثر به تعداد ورودی دوم. در غیر این صورت همان جواب را برگرداند. اگر تلاش‌ها تمام شد، آخرین جواب را برگرداند. اسم تابع:
+
+```python
+def fetch_with_retry(fetch, attempts=3):
+```
+
+برای سادگی، صبر کردن بین تلاش‌ها لازم نیست.
+'''
+setup = '''
+class FakeApi:
+    def __init__(self, statuses):
+        self.statuses = list(statuses)
+        self.calls = 0
+
+    def __call__(self):
+        status = self.statuses[min(self.calls, len(self.statuses) - 1)]
+        self.calls += 1
+        return {"status": status, "data": "ok" if status == 200 else None}
+
+
+def make_fake_api(statuses):
+    return FakeApi(statuses)
+
+
+def calls_used(statuses):
+    api = make_fake_api(statuses)
+    fetch_with_retry(api)
+    return api.calls
+'''
+starter = '''
+def fetch_with_retry(fetch, attempts=3):
+    return fetch()
+'''
+solution = '''
+def fetch_with_retry(fetch, attempts=3):
+    response = None
+    for _ in range(attempts):
+        response = fetch()
+        if response["status"] != 429 and response["status"] < 500:
+            return response
+    return response
+'''
+hints = [
+  "یک حلقه با بازه‌ی تعداد تلاش‌ها بنویس.",
+  "داخل حلقه سرویس را صدا بزن. اگر جواب خطای سرور یا چهارصد و بیست و نه نبود، فوراً برگردانش.",
+  "بعد از حلقه، آخرین جواب را برگردان.",
+]
+explain = '''
+این همان منطقی است که در یک جریان کاری واقعی برای تلاش دوباره لازم داری. در نسخه‌ی واقعی بین تلاش‌ها صبر هم اضافه کن.
+'''
+[[exercise.check]]
+label = "بعد از دو خطای سرور، موفق می‌شود"
+expr = 'fetch_with_retry(make_fake_api([500, 502, 200]))["status"] == 200'
+[[exercise.check]]
+label = "برای چهارصد و چهار دوباره تلاش نمی‌کند"
+expr = 'calls_used([404, 200]) == 1'
+[[exercise.check]]
+label = "بعد از سه تلاش ناموفق دست می‌کشد"
+expr = 'fetch_with_retry(make_fake_api([500, 500, 500, 200]))["status"] == 500'
+[[exercise.check]]
+label = "بیشتر از سه بار صدا نمی‌زند"
+expr = 'calls_used([500, 500, 500, 500, 500]) == 3'
+[[exercise.check]]
+label = "برای چهارصد و بیست و نه دوباره تلاش می‌کند"
+expr = 'fetch_with_retry(make_fake_api([429, 200]))["status"] == 200'

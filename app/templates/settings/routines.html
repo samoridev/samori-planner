@@ -1,0 +1,42 @@
+{% from "_icons.html" import icon %}
+<section class="card set" id="routines">
+  <h2 class="set-title">کارهای تکراری</h2>
+  <p class="muted small">کارهایی که هر روز یا چند روز در هفته، سر یک ساعت، انجام می‌دهی. سر همان ساعت اعلان می‌گیری و در صفحه‌ی امروز تیکش می‌زنی.</p>
+  <ul class="edit-list">
+    {% for r in routines %}
+    <li>
+      <details class="edit-item">
+        <summary>
+          <span class="edit-sum"><strong>{{ r.title }}</strong><small>{{ r.time|t }}، {% set days = mask_days(r.weekdays) %}{% if days|length == 7 %}هر روز{% else %}{% for wd in week_order if wd in days %}{{ weekday_letters[wd] }}{% if not loop.last %} {% endif %}{% endfor %}{% endif %}{% if not r.active %}، خاموش{% endif %}</small></span>
+          {{ icon("edit", 16) }}
+        </summary>
+        <form class="form-grid" method="post" action="/app/settings/routines/{{ r.id }}" hx-post="/app/settings/routines/{{ r.id }}" hx-target="#routines" hx-swap="outerHTML">
+          <label class="field wide"><span class="field-label">عنوان</span><input class="input" name="title" value="{{ r.title }}" required maxlength="120"></label>
+          <label class="field"><span class="field-label">ساعت</span><input class="input" type="time" name="time" value="{{ r.time|hhmm }}" required></label>
+          <div class="field wide"><span class="field-label">روزها</span>
+            <div class="day-chips">{% set days = mask_days(r.weekdays) %}{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in days %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div></div>
+          <label class="row wide"><span class="row-text"><strong>اعلان سر ساعت</strong></span><input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="remind"{% if r.remind %} checked{% endif %}></label>
+          <label class="row wide"><span class="row-text"><strong>فعال</strong></span><input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="active"{% if r.active %} checked{% endif %}></label>
+          <div class="actions wide">
+            <button class="btn primary" type="submit">ذخیره</button>
+            <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+          </div>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  <details class="edit-item add">
+    <summary>{{ icon("plus", 16) }}<span>کار تکراری تازه</span></summary>
+    <form class="form-grid" method="post" action="/app/settings/routines" hx-post="/app/settings/routines" hx-target="#routines" hx-swap="outerHTML">
+      <label class="field wide"><span class="field-label">عنوان</span><input class="input" name="title" required maxlength="120" placeholder="مثلاً مرور کارت‌های پایتون"></label>
+      <label class="field"><span class="field-label">ساعت</span><input class="input" type="time" name="time" value="08:00" required></label>
+      <div class="field wide"><span class="field-label">روزها</span>
+        <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}" checked><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div></div>
+      <label class="row wide"><span class="row-text"><strong>اعلان سر ساعت</strong></span><input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="remind" checked></label>
+      <button class="btn primary wide" type="submit">افزودن</button>
+    </form>
+  </details>
+  <p class="muted small">اعلان وب‌اپ در حالت بی‌صدای آیفون زنگ نمی‌زند. برای کاری که حتماً باید بیدارت کند، در اپ ساعت آیفون هم یک زنگ تکرارشونده بگذار.</p>
+  {% include "settings/_note.html" %}
+</section>

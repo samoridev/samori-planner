@@ -1,0 +1,143 @@
+id = "errors"
+level = 1
+order = 8
+title = "مدیریت خطا"
+summary = "وقتی چیزی خراب می‌شود، برنامه نشکند و کار درست را انجام دهد."
+minutes = 20
+
+lesson = '''
+در اتوماسیون همیشه چیزی خراب می‌شود: عددی که عدد نیست، کلیدی که نیامده، سرویسی که جواب نمی‌دهد. با «تلاش کن، اگر نشد» جلوی شکستن برنامه را می‌گیریم.
+
+```python
+text = "abc"
+try:
+    number = int(text)
+except ValueError:
+    number = 0
+print(number)
+```
+
+اگر خط داخل بخش اول خطا بدهد، پایتون به بخش دوم می‌رود. اگر خطایی نباشد، بخش دوم اصلاً اجرا نمی‌شود.
+
+همیشه نوع مشخص خطا را بگیر، نه همه‌ی خطاها را. این‌طوری خطاهای واقعی برنامه پنهان نمی‌مانند. این‌ها رایج‌ترین‌ها هستند: تبدیل نادرست، کلید پیدا نشد، و تقسیم بر صفر.
+
+```python
+ValueError
+KeyError
+ZeroDivisionError
+```
+
+خودت هم می‌توانی خطا بسازی، وقتی داده‌ای که رسیده قابل استفاده نیست:
+
+```python
+def get_price(item):
+    if "price" not in item:
+        raise KeyError("price is missing")
+    return item["price"]
+```
+
+> خطایی که بی‌صدا قورت داده شود، بدتر از خطایی است که برنامه را متوقف می‌کند. فقط خطایی را بگیر که می‌دانی با آن چه کنی.
+'''
+
+[[exercise]]
+id = "errors-predict"
+kind = "predict"
+title = "جمع با خطا"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+values = ["10", "x", "5"]
+total = 0
+for v in values:
+    try:
+        total += int(v)
+    except ValueError:
+        total += 100
+print(total)
+'''
+options = ["15", "115", "Error", "110"]
+answer = 1
+explain = '''
+ده و پنج درست تبدیل می‌شوند. حرف ایکس عدد نیست، پس به‌جایش صد اضافه می‌شود. جمع می‌شود صد و پانزده و برنامه هم نمی‌شکند.
+'''
+
+[[exercise]]
+id = "errors-parsons"
+kind = "parsons"
+title = "تقسیم امن"
+prompt = '''
+خط‌ها را بچین تا تابع تقسیم، به‌جای خطا دادن در تقسیم بر صفر، «هیچ» برگرداند. یکی از خط‌ها اضافه است.
+
+```text
+None
+```
+'''
+lines = [
+  'def safe_divide(a, b):',
+  '    try:',
+  '        return a / b',
+  '    except ZeroDivisionError:',
+  '        return None',
+  'print(safe_divide(10, 0))',
+]
+distractors = ['    except ValueError:']
+explain = '''
+تقسیم بر صفر خطای مخصوص خودش را دارد. اگر نوع دیگری را می‌گرفتی، خطا گرفته نمی‌شد و برنامه می‌شکست.
+'''
+[[exercise.check]]
+label = "تقسیم معمولی درست است"
+expr = 'safe_divide(10, 2) == 5'
+[[exercise.check]]
+label = "تقسیم بر صفر هیچ برمی‌گرداند"
+expr = 'safe_divide(1, 0) is None'
+
+[[exercise]]
+id = "errors-code"
+kind = "code"
+title = "خواندن مبلغ"
+prompt = '''
+مبلغ‌ها از یک فرم به شکل متن می‌رسند. تابعی بنویس که علامت دلار و ویرگول را حذف کند و عدد اعشاری برگرداند. اگر متن عدد نبود، «هیچ» برگرداند. اسم تابع:
+
+```python
+def parse_amount(text):
+```
+
+مثال‌ها:
+
+```text
+"$1,250.50" -> 1250.5
+"free"      -> None
+```
+'''
+starter = '''
+def parse_amount(text):
+    return float(text)
+'''
+solution = '''
+def parse_amount(text):
+    cleaned = text.replace("$", "").replace(",", "")
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+'''
+hints = [
+  "اول با روش عوض کردن، دو علامت را با متن خالی عوض کن.",
+  "تبدیل به عدد اعشاری را داخل بخش تلاش بگذار و خطای تبدیل را بگیر.",
+]
+explain = '''
+این دقیقاً همان کاری است که قبل از ذخیره‌ی داده‌ی یک فرم در پایگاه داده لازم داری.
+'''
+[[exercise.check]]
+label = "مبلغ با دلار و ویرگول خوانده شد"
+expr = 'parse_amount("$1,250.50") == 1250.5'
+[[exercise.check]]
+label = "عدد ساده خوانده شد"
+expr = 'parse_amount("42") == 42.0'
+[[exercise.check]]
+label = "متن غیر عددی هیچ برمی‌گرداند"
+expr = 'parse_amount("free") is None'
+[[exercise.check]]
+label = "متن خالی هیچ برمی‌گرداند"
+expr = 'parse_amount("") is None'

@@ -1,0 +1,133 @@
+id = "json"
+level = 2
+order = 1
+title = "جیسون"
+summary = "زبان مشترک سرویس‌ها: تبدیل متن جیسون به دیکشنری و برعکس."
+minutes = 20
+
+lesson = '''
+وقتی دو سرویس با هم حرف می‌زنند، داده را به شکل متنی به اسم جیسون می‌فرستند. ظاهرش شبیه دیکشنری و لیست پایتون است، ولی در واقع یک متن است. اول باید آن را بخوانی تا به دیکشنری تبدیل شود.
+
+```python
+import json
+
+text = '{"name": "Sara", "active": true, "tags": ["ai", "n8n"]}'
+data = json.loads(text)
+print(data["tags"][0])
+print(data["active"])
+```
+
+خط اول، کتابخانه‌ی جیسون را که همراه خود پایتون است وارد می‌کند. روش خواندن، متن را به دیکشنری تبدیل می‌کند. روش نوشتن کار برعکس را می‌کند و برای فرستادن داده به یک سرویس لازم است.
+
+```python
+body = json.dumps({"ok": True, "count": 2})
+print(body)
+pretty = json.dumps({"ok": True}, indent=2)
+```
+
+در جیسون، درست و غلط با حروف کوچک نوشته می‌شوند و مقدار خالی با کلمه‌ی نال. پایتون هنگام خواندن، خودش آن‌ها را به معادل خودش تبدیل می‌کند:
+
+```text
+true  -> True
+false -> False
+null  -> None
+```
+
+> اگر متنی که رسیده جیسون درستی نباشد، خواندنش خطا می‌دهد. در کار واقعی خواندن را داخل بخش تلاش بگذار.
+'''
+
+[[exercise]]
+id = "json-predict"
+kind = "predict"
+title = "خواندن سفارش"
+prompt = '''
+این کد چه چیزی چاپ می‌کند؟
+'''
+code = '''
+import json
+raw = '{"items": [{"qty": 2}, {"qty": 5}], "paid": false}'
+data = json.loads(raw)
+print(data["items"][1]["qty"], data["paid"])
+'''
+options = ["5 False", "5 false", "2 False", "Error"]
+answer = 0
+explain = '''
+خانه‌ی یک، دومین سفارش است. مقدار غلط در جیسون با حروف کوچک است، ولی بعد از خواندن، معادل پایتونی آن چاپ می‌شود.
+'''
+
+[[exercise]]
+id = "json-parsons"
+kind = "parsons"
+title = "ساختن بدنه‌ی درخواست"
+prompt = '''
+خط‌ها را بچین تا یک دیکشنری به متن جیسون تبدیل و چاپ شود. یکی از خط‌ها اضافه است.
+
+```text
+{"chat_id": 123, "text": "Hi"}
+```
+'''
+lines = [
+  'import json',
+  'payload = {"chat_id": 123, "text": "Hi"}',
+  'body = json.dumps(payload)',
+  'print(body)',
+]
+distractors = ['body = json.loads(payload)']
+explain = '''
+برای فرستادن داده، دیکشنری را به متن تبدیل می‌کنیم، پس روش نوشتن درست است. روش خواندن برای کار برعکس است.
+'''
+[[exercise.check]]
+label = "بدنه متن جیسون درستی است"
+expr = '__import__("json").loads(body) == {"chat_id": 123, "text": "Hi"}'
+[[exercise.check]]
+label = "خروجی چاپ شد"
+expr = '_out == "{\"chat_id\": 123, \"text\": \"Hi\"}\n"'
+
+[[exercise]]
+id = "json-code"
+kind = "code"
+title = "جواب یک سرویس"
+prompt = '''
+یک سرویس این متن جیسون را برگردانده است. آن را بخوان و سه متغیر بساز: اسم کاربر، ایمیل او، و جمع مبلغ سفارش‌ها.
+
+ایمیل در این جواب خالی است. اگر خالی بود، به‌جایش این متن را بگذار:
+
+```text
+no email
+```
+'''
+setup = '''
+raw = '{"user": {"name": "Ali", "email": null}, "orders": [12.5, 30, 7.5]}'
+'''
+starter = '''
+import json
+
+name = ""
+email = ""
+total = 0
+'''
+solution = '''
+import json
+
+data = json.loads(raw)
+name = data["user"]["name"]
+email = data["user"]["email"] or "no email"
+total = sum(data["orders"])
+'''
+hints = [
+  "اول متن را با روش خواندن به دیکشنری تبدیل کن.",
+  "مقدار خالی بعد از خواندن «هیچ» می‌شود. با «یا» می‌شود یک مقدار جایگزین داد.",
+  "برای جمع یک لیست از عدد، دستور جمع آماده است.",
+]
+explain = '''
+داده‌ی تودرتو را قدم به قدم بخوان: اول کلید بیرونی، بعد کلید داخلی.
+'''
+[[exercise.check]]
+label = "اسم درست خوانده شد"
+expr = 'name == "Ali"'
+[[exercise.check]]
+label = "ایمیل خالی جایگزین شد"
+expr = 'email == "no email"'
+[[exercise.check]]
+label = "جمع سفارش‌ها درست است"
+expr = 'total == 50'

@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}پیشرفت{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">پیشرفت</p>
+    <h1 class="date">{{ period.title }}</h1>
+    {% for line in period.subtitles %}<p class="date-sub">{{ line }}</p>{% endfor %}
+  </div>
+</section>
+
+<nav class="segmented" aria-label="بازه">
+  <a href="/app/progress?p=week" class="{% if kind == 'week' %}on{% endif %}">هفته</a>
+  <a href="/app/progress?p=month" class="{% if kind == 'month' %}on{% endif %}">ماه</a>
+  <a href="/app/progress?p=year" class="{% if kind == 'year' %}on{% endif %}">سال</a>
+</nav>
+
+<nav class="period-nav">
+  <a class="icon-btn sm" href="/app/progress?p={{ kind }}&o={{ offset - 1 }}" aria-label="قبلی">{{ icon("chev-r", 18) }}</a>
+  {% if offset < 0 %}<a class="pill-link" href="/app/progress?p={{ kind }}">برگشت به اکنون</a>{% else %}<span></span>{% endif %}
+  {% if offset < 0 %}<a class="icon-btn sm" href="/app/progress?p={{ kind }}&o={{ offset + 1 }}" aria-label="بعدی">{{ icon("chev-l", 18) }}</a>{% else %}<span class="icon-btn sm ghosted"></span>{% endif %}
+</nav>
+
+<section class="kpis">
+  <div class="kpi">
+    <span class="kpi-label">ساعت کار واقعی</span>
+    <strong class="kpi-value">{{ s.actual_min|hours }}</strong>
+    <span class="kpi-sub">از {{ s.planned_min|hours }} ساعت برنامه</span>
+  </div>
+  <div class="kpi accent">
+    <span class="kpi-label">ساعت کدنویسی</span>
+    <strong class="kpi-value">{{ s.coding_min|hours }}</strong>
+    <span class="kpi-sub">یادگیری و نمونه‌کار</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">بلوک‌های انجام‌شده</span>
+    <strong class="kpi-value">{{ s.blocks_percent|fa }}٪</strong>
+    <span class="kpi-sub">{{ s.blocks_done|fa }} از {{ s.blocks_total|fa }}</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">تمرین حل‌شده</span>
+    <strong class="kpi-value">{{ s.solved_new|fa }}</strong>
+    <span class="kpi-sub">موفقیت {{ s.success_rate|fa }}٪</span>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">ساعت‌ها</h2>
+    <span class="legend"><i class="lg-coding"></i><span>کدنویسی</span><i class="lg-other"></i><span>بقیه</span></span>
+  </div>
+  {% set top = [s.max_bucket, 60]|max %}
+  <div class="chart chart-{{ kind }}" role="img" aria-label="نمودار ساعت کار">
+    {% for b in period.buckets %}
+      {% set h = (100 * b.minutes / top)|round|int %}
+      {% set c = (100 * b.coding / b.minutes)|round|int if b.minutes else 0 %}
+      <div class="col{% if b.is_today %} today{% endif %}">
+        <div class="col-bar"><div class="stack p{{ h }}"><i class="coding p{{ c }}"></i></div></div>
+        <span class="col-label">{% if kind != 'month' or loop.first or loop.index % 5 == 0 %}{{ b.label }}{% endif %}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="muted small chart-note">بیشترین: {{ s.max_bucket|dur }}</p>
+</section>
+
+<section class="card" id="targets">
+  <div class="card-head">
+    <h2 class="card-title">هدف‌ها</h2>
+    <a class="pill-link" href="/app/settings#targets">{{ icon("settings", 14) }}<span>تغییر</span></a>
+  </div>
+  {% if kind != "week" %}<p class="muted small">هدف هفتگی، ضرب در تعداد هفته‌های این بازه.</p>{% endif %}
+  <ul class="target-list">
+    {% for row in s.targets %}{% include "partials/target_row.html" %}{% endfor %}
+  </ul>
+</section>
+
+{% if s.kinds %}
+<section class="card">
+  <h2 class="card-title">برنامه در برابر واقعیت</h2>
+  <ul class="kind-list">
+    {% for k in s.kinds %}
+    {% set top_k = [k.planned, k.actual, 1]|max %}
+    <li class="k-{{ k.kind }}">
+      <div class="kind-row-head"><span class="kind-dot"></span><strong>{{ k.label }}</strong><span class="muted small">{{ k.actual|hours }} از {{ k.planned|hours }} ساعت</span></div>
+      <div class="bar double"><i class="planned p{{ (100 * k.planned / top_k)|round|int }}"></i><i class="actual p{{ (100 * k.actual / top_k)|round|int }}"></i></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">عادت‌ها و یادگیری</h2>
+  <div class="mini-grid">
+    <div class="mini"><strong>{{ s.routines_percent|fa }}٪</strong><span>کارهای تکراری انجام شد</span></div>
+    <div class="mini"><strong>{{ s.tasks_done|fa }}<small> از {{ s.tasks_total|fa }}</small></strong><span>کار تمام شد</span></div>
+    <div class="mini"><strong>{{ streak|fa }}</strong><span>روز پشت هم تمرین</span></div>
+    <div class="mini"><strong>{{ s.practice_days|fa }}</strong><span>روز تمرین در این بازه</span></div>
+    <div class="mini"><strong>{{ solved_total|fa }}<small> از {{ exercise_total|fa }}</small></strong><span>همه‌ی تمرین‌های حل‌شده</span></div>
+    <div class="mini"><strong>{% if level %}{{ level.level.n|fa }}{% else %}۱{% endif %}</strong><span>سطح فعلی</span></div>
+  </div>
+</section>
+{% endblock %}

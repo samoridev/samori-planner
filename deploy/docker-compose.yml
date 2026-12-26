@@ -3,7 +3,8 @@
 # this only adds a route for https://samori.tech/app. Nothing of the main site,
 # n8n or Coolify is changed. Secrets come from /opt/samori-app/.env (never in git).
 #
-# Run through deploy.sh, which passes --project-directory /opt/samori-app.
+# Run through deploy.sh, which passes --project-directory /opt/samori-app, so
+# ${POSTGRES_PASSWORD} below is read from that same .env file.
 name: samori-app
 
 services:
@@ -14,9 +15,13 @@ services:
     environment:
       DATA_DIR: /data
       APP_VERSION: ${APP_VERSION:-dev}
+      DATABASE_URL: postgresql+psycopg://samori:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@samori-db:5432/samori
     volumes:
       - data:/data
-    networks: [proxy]
+    networks: [proxy, internal]
+    depends_on:
+      samori-db:
+        condition: service_healthy
     mem_limit: 256m
     labels:
       - traefik.enable=true
@@ -32,10 +37,39 @@ services:
       - traefik.http.services.samori-app.loadbalancer.server.port=8000
       # Plain http://samori.tech/app is sent to https by the main site's own router.
 
+  # Only the app can reach the database: it is on an internal network with no
+  # route to the internet and no port published on the server. The name is unique
+  # because the app is also on Coolify's shared network, where a plain "db" could clash.
+  samori-db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: samori
+      POSTGRES_USER: samori
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # One user and a small server: small buffers and few connections are plenty.
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20", "-c", "work_mem=2MB"]
+    volumes:
+      # From version 18 the image keeps its data under /var/lib/postgresql/18/docker,
+      # so the volume goes on the parent folder.
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    shm_size: 64m
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U samori -d samori"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
 volumes:
   data:
+  pgdata:
 
 networks:
   proxy:
     external: true
     name: coolify
+  internal:
+    internal: true

@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% from "_parts.html" import parts %}
+{% block title %}{{ topic.title }}{% endblock %}
+{% block topbar_end %}<a class="pill-link" href="/app/practice">{{ icon("chev-r", 14) }}<span>تمرین</span></a>{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">سطح {{ topic.level|fa }}</p>
+    <h1 class="date">{{ topic.title }}</h1>
+    <p class="date-sub">{{ topic.summary }}</p>
+  </div>
+</section>
+
+{% if locked %}
+<section class="card"><p class="lock-note">{{ icon("lock", 14) }}<span>این سطح هنوز باز نشده است. از تنظیمات می‌توانی همه‌ی سطح‌ها را باز کنی.</span></p></section>
+{% endif %}
+
+<section class="card lesson">
+  <div class="card-head">
+    <h2 class="card-title">{{ icon("book", 18) }}<span>درس</span></h2>
+    <span class="muted small">حدود {{ topic.minutes|fa }} دقیقه</span>
+  </div>
+  {{ parts(topic.lesson) }}
+</section>
+
+<section class="card">
+  <h2 class="card-title">تمرین‌ها</h2>
+  <ul class="exercise-list">
+    {% for ex in topic.exercises %}{% set pr = progress.get(ex.id) %}
+    <li>
+      <a class="exercise-link{% if pr and pr.solved %} solved{% endif %}" href="/app/practice/x/{{ ex.id }}">
+        <span class="ex-num">{% if pr and pr.solved %}{{ icon("check", 14) }}{% else %}{{ loop.index|fa }}{% endif %}</span>
+        <span class="ex-text"><strong>{{ ex.title }}</strong><span class="muted small">{{ exercise_kinds[ex.kind] }}</span></span>
+        {{ icon("chev-l", 16) }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}تنظیمات{% endblock %}
+{% block head %}<meta name="vapid-key" content="{{ vapid_public_key }}">{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="hero-text">
+    <p class="eyebrow">تنظیمات</p>
+    <h1 class="date">اپ، به سبک خودت</h1>
+  </div>
+</section>
+
+<nav class="set-index" aria-label="بخش‌های تنظیمات">
+  <a href="#notifications">اعلان</a><a href="#reminders">یادآور</a><a href="#routines">تکراری‌ها</a><a href="#template">الگوی روز</a>
+  <a href="#targets">هدف‌ها</a><a href="#practice">تمرین</a><a href="#telegram">تلگرام</a><a href="#backup">پشتیبان</a>
+</nav>
+
+<section class="card set" id="notifications">
+  <div class="card-head">
+    <h2 class="set-title">اعلان‌ها</h2>
+    <span class="pill" id="push-state">در حال بررسی</span>
+  </div>
+  <p class="muted small">یادآورها از این راه به گوشی‌ات می‌رسند. روی هر گوشی یک بار فعالش کن.</p>
+  <div class="actions">
+    <button class="btn primary" id="push-enable" type="button">{{ icon("bell", 16) }}<span>فعال کردن اعلان</span></button>
+    <button class="btn" id="push-test" type="button" disabled>اعلان آزمایشی</button>
+  </div>
+  <p class="note" id="push-note" role="status"></p>
+  <p class="muted small">اگر حالت تمرکز روشن است، این اپ را در تنظیمات تمرکز آیفون مجاز کن تا اعلان‌ها نگه داشته نشوند.</p>
+</section>
+
+{% include "settings/reminders.html" %}
+{% include "settings/routines.html" %}
+{% include "settings/template.html" %}
+{% include "settings/targets.html" %}
+{% include "settings/practice.html" %}
+{% include "settings/telegram.html" %}
+{% include "settings/backup.html" %}
+
+<section class="card set" id="about">
+  <h2 class="set-title">درباره</h2>
+  <div class="rows">
+    <div class="row"><span class="row-text"><strong>نسخه</strong></span><span class="mono-line" dir="ltr">{{ version }}</span></div>
+    <div class="row"><span class="row-text"><strong>منطقه‌ی زمانی</strong></span><span class="mono-line" dir="ltr">{{ tz_name }}</span></div>
+  </div>
+  <form method="post" action="/app/logout">
+    <button class="btn danger wide" type="submit">{{ icon("logout", 16) }}<span>خروج از حساب</span></button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="/app/static/js/settings.js?v={{ version }}"></script>{% endblock %}
