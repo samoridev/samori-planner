@@ -7,8 +7,8 @@ real progress toward an AI Engineer job.
 It is built in public as a portfolio project: small, tested, documented, and deployed on
 my own server at `samori.tech/app` for near-zero monthly cost.
 
-> Status: **stages 1–5 live** (planner, reminders, Python practice, progress).
-> Stage 6 (AI feedback) is next. See the roadmap below.
+> Status: **all six stages live**: planner, reminders, Python practice, progress, and
+> AI feedback with an eval suite. See the roadmap below.
 
 <p>
   <img src="docs/today.png" alt="Today: progress ring, current block, timeline" width="240">
@@ -36,8 +36,15 @@ my own server at `samori.tech/app` for near-zero monthly cost.
 - **Progress.** Week, month and year views (Jalali months): real vs planned hours per
   kind of work, coding hours, finished blocks, solved exercises and success rate, streak,
   and weekly targets with "+1" counters (job applications, posts, messages, meetups).
+- **AI feedback.** After checking a code exercise, one tap asks a small model what is wrong
+  (or what could be cleaner). It answers in Persian with a nudge, never the solution, and
+  shows what the answer cost. The same code is never paid for twice.
+- **Weekly review.** On Sunday the reminder opens a review of the week: the numbers, three
+  short notes of my own, and an optional AI summary (what went well, what to watch, three
+  actions for next week) that can be sent to Telegram.
 - **Settings.** Every reminder and its time, routines, the default day template, rest
-  days, weekly targets, practice goal and level, Telegram, and backups.
+  days, weekly targets, practice goal and level, Telegram, AI (model, daily cap, monthly
+  budget, spend so far), and backups.
 - **Backups.** Every night all data is exported to a gzipped JSON file, kept on the server
   (last 14) and sent to a private Telegram chat. A backup can be downloaded at any time.
 
@@ -68,7 +75,7 @@ samori.tech ── Traefik (Coolify proxy) ──┬── /       static market
                                                        │     ├── Web Push (VAPID, pywebpush)
                                                        │     ├── Telegram Bot API (optional copy)
                                                        │     └── nightly backup → disk + Telegram
-                                                       └── OpenRouter, server-side key   (stage 6)
+                                                       └── OpenRouter (AI feedback, weekly summary)
 
 Python exercises run client-side in Pyodide (CPython compiled to WebAssembly) inside a
 module Web Worker, with a 5-second limit. The server never executes submitted code.
@@ -81,14 +88,16 @@ app/
   planner.py      day logic: template → day, block actions, tasks, routines, summary
   scheduler.py    which reminders are due now; deliver; nightly backup
   practice.py     content loader + spaced repetition + level unlocking
+  ai.py           OpenRouter client: structured output, cache, limits, cost log, language guard
   stats.py        week / month / year periods and their numbers
   backup.py       export / restore all tables as JSON
-  routes/         one file per tab: today, practice, progress, settings, system
+  routes/         one file per page: today, practice, progress, review, settings, system
   content/python/ the exercises (TOML), one file per topic
   migrations/     Alembic
   templates/, static/
 scripts/          check_content, make_password_hash, make_vapid_keys
-tests/            pytest: routes, planner, practice, progress, settings, scheduler, backup
+evals/            fixed learner submissions + a runner that scores each model's feedback
+tests/            pytest: routes, planner, practice, progress, settings, scheduler, backup, AI, evals
 ```
 
 ### Decisions
@@ -112,8 +121,31 @@ tests/            pytest: routes, planner, practice, progress, settings, schedul
 - **Single-user auth.** A scrypt password hash (stdlib), a signed session cookie scoped
   to `/app`, `HttpOnly` + `Secure` + `SameSite=Lax`, an `Origin` check on every POST,
   and a delay after a failed login.
-- **Telegram is connected in Settings, not in `.env`.** The token is checked with `getMe`,
-  stored server-side, never sent back to the page and never included in backups.
+- **Telegram and the AI key are connected in Settings, not in `.env`.** Each is checked
+  first (`getMe`, OpenRouter's `/key`), stored server-side, never sent back to the page and
+  never included in backups.
+
+### AI, with the cost under control
+
+- **One small model, switchable in Settings and compared by the eval suite.** Claude Haiku 5.5 by default
+  ($0.10 / $0.50 per million tokens on OpenRouter); GPT-6 Luna and DeepSeek V4.1 Flash are
+  the alternatives. A feedback answer is about 1,500 tokens in and 300 out, so well under a
+  tenth of a cent. Reasoning is turned off: it would cost more and make the phone wait.
+- **Structured output.** The model must answer with JSON that matches a strict schema
+  (`verdict`, `summary`, up to three `points` of Persian text plus an optional code snippet,
+  `next_step`), and only providers that support every requested parameter are used.
+- **Privacy.** `data_collection: deny`, so requests only go to providers that do not keep the
+  data or train on it.
+- **Cost control.** Every real call is logged (`ai_calls`: tokens, the cost OpenRouter reports,
+  latency, the answer). A daily request cap and a monthly budget are checked before anything
+  is spent. The same code for the same exercise, model and prompt version is answered from
+  the log for free. Answers that were paid for but unusable still count toward the budget.
+- **The language rule is enforced, not hoped for.** The prompt forbids Latin letters in
+  Persian text; on top of that, any Latin piece the model still puts inside a Persian
+  sentence is moved to its own code line before rendering, and the number of fixes is logged.
+- **Prompt injection.** The reference solution is in the prompt so the feedback is accurate,
+  but the model is told never to reveal it, whatever the code or its comments say; the
+  eval suite has a case that tries exactly that.
 
 ### Persian RTL UI rule
 
@@ -157,6 +189,33 @@ solution passes and every starter fails):
 .venv/Scripts/python -m scripts.check_content
 ```
 
+## Evals: is the feedback any good?
+
+`evals/feedback_cases.toml` holds 18 real learner mistakes across the code exercises
+(missing `f` prefix, `>` instead of `>=`, a missing colon, `print` instead of `return`,
+an unparsed JSON string, retrying on every status code, a prompt-injection comment, and
+some correct solutions). The runner executes each one the way the phone does, sends the
+real prompt, and scores every answer:
+
+| Metric | Passes when |
+|---|---|
+| schema | the answer is valid JSON with the right fields |
+| verdict | `correct` / `almost` / `wrong` matches the expected set |
+| language | no Latin letter in Persian text and no Persian in code, before any fixing |
+| no_spoiler | for failing code, no line of the reference solution appears in a snippet |
+| mentions | the answer points at the real problem (`>=`, `.get`, `return`…) |
+| brief | Persian text under 700 characters |
+
+```bash
+OPENROUTER_API_KEY=... .venv/Scripts/python -m evals.run_feedback --models all
+# on the server, with the key saved in Settings:
+docker exec samori-app-app-1 python -m evals.run_feedback --models all --out /data/evals
+```
+
+It prints a per-case report and a Markdown table, and saves both (`evals/results/`).
+A full run over the three models costs about two cents. `tests/test_evals.py` keeps the
+dataset honest: every case must still pass or fail its checks the way it claims.
+
 ## Roadmap
 
 1. **Foundation**: installable PWA, login, test push to a locked iPhone, Pyodide check ✅
@@ -165,8 +224,10 @@ solution passes and every starter fails):
 4. **Python practice**: levels 1–2 (36 exercises in 12 topics) with spaced-repetition review ✅;
    levels 3–5 (LLM APIs, databases, RAG and agents) and *find-the-bug* exercises to come
 5. **Progress**: week / month / year, targets, streaks, planned vs actual hours ✅; 90-day checkpoint to come
-6. **AI feedback**: OpenRouter with a cheap model, cached, with a daily cap and cost logging, plus an
-   **eval suite** that scores the feedback on a fixed set of submissions
+6. **AI feedback**: OpenRouter with a cheap model, structured output, cache, daily cap, monthly
+   budget and cost log; weekly review with an AI summary; an **eval suite** that scores the
+   feedback on 18 fixed submissions ✅
+7. Next: find-the-bug exercises, levels 3–5, and a reply to the evening check-in from Telegram
 
 ## Run locally (Windows, no Docker)
 
@@ -208,6 +269,8 @@ ssh MyVPS /opt/samori-app/src/deploy/deploy.sh
 ## Security notes
 
 - Secrets live only in `.env` on the server, never in git (`.env.example` lists the names).
+  The Telegram token and the OpenRouter key live in the database, are excluded from backups,
+  and are never rendered into a page.
 - Containers run with memory limits; the app runs as a non-root user.
 - The database has no published port and no route to the internet.
 - Push subscriptions only accept `https://` endpoints. Expired ones are removed on 404/410.

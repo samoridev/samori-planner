@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import config, db, planner, push, scheduler
-from app.routes import practice, progress, settings_page, system, today
+from app.routes import practice, progress, review, settings_page, system, today
 from app.web import BASE_DIR
 
 STATIC_DIR = BASE_DIR / "static"
@@ -95,5 +95,5 @@ app.add_middleware(
 )
 
 app.mount("/app/static", StaticFiles(directory=STATIC_DIR), name="static")
-for module in (system, today, practice, progress, settings_page):
+for module in (system, today, practice, progress, review, settings_page):
     app.include_router(module.router)

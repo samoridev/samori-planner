@@ -794,6 +794,47 @@ details > summary::-webkit-details-marker { display: none; }
   display: grid; gap: 4px;
 }
 
+/* ---------- AI feedback and weekly review ---------- */
+
+.ai-card {
+  border-color: rgba(199, 166, 255, .3);
+  background: radial-gradient(120% 90% at 100% 0%, rgba(199, 166, 255, .12), transparent 60%), var(--surface);
+  animation: rise .35s var(--ease);
+}
+.ai-card .card-title .ico { color: #d6c2ff; }
+.ai-card.bad { border-color: rgba(255, 107, 110, .35); background: var(--surface); }
+.ai-card .verdict { background: rgba(199, 166, 255, .16); color: #e0d2ff; }
+.ai-card.v-correct .verdict { background: rgba(95, 214, 164, .16); color: #8be6bf; }
+.ai-card.v-wrong .verdict { background: var(--red-soft); color: #ff9a9c; }
+.ai-points { display: grid; gap: 10px; counter-reset: point; }
+.ai-points li, .ai-list li {
+  display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, .16); border: 1px solid var(--line);
+}
+.ai-points .para, .ai-list .para, .ai-next .para { font-size: 14.5px; line-height: 1.9; }
+.ai-next { display: grid; gap: 4px; padding-top: 2px; }
+.ai-headline .para { font-weight: 650; font-size: 16px; }
+.ai-sub { font-size: 13.5px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.ai-sub.wins { color: #8be6bf; }
+.ai-sub.watch { color: #ffc98a; }
+.ai-sub.next { color: var(--accent-2); }
+.ai-list { display: grid; gap: 8px; }
+.ai-meta { display: grid; gap: 2px; font-size: 12.5px; color: var(--faint); padding-top: 4px; border-top: 1px solid var(--line); }
+.ai-meta .mono-line { font-size: 12px; color: var(--faint); }
+#ai-btn { justify-self: start; }
+#ai-feedback:empty { display: none; }
+
+.review-link {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  border-radius: var(--radius); border: 1px solid rgba(246, 195, 68, .3);
+  background: radial-gradient(120% 120% at 100% 0%, var(--accent-soft), transparent 65%), var(--surface);
+}
+.review-link > .ico:first-child { color: var(--accent); }
+.review-link-text { flex: 1; display: grid; line-height: 1.5; }
+.review-link-text small { font-size: 12.5px; color: var(--muted); }
+.review-link:active { background: var(--surface-2); }
+.input.area { height: auto; min-height: 84px; padding: 10px 14px; line-height: 1.8; resize: vertical; font: inherit; }
+
 /* ---------- Login ---------- */
 
 body.auth { display: grid; place-items: center; padding-bottom: env(safe-area-inset-bottom); }

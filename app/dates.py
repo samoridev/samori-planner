@@ -128,3 +128,15 @@ def greeting(now: datetime) -> str:
     if 17 <= hour < 21:
         return "عصر بخیر"
     return "شب بخیر"
+
+
+def money_fa(usd: float) -> str:
+    """A small amount of money in Persian: cents below one dollar, dollars above."""
+    if usd <= 0:
+        return "بدون هزینه"
+    if usd < 1:
+        cents = usd * 100
+        text = f"{cents:.3f}" if cents < 0.1 else f"{cents:.2f}"
+        text = text.rstrip("0").rstrip(".") or "0"
+        return fa_digits(text.replace(".", "٫")) + " سنت"
+    return fa_digits(f"{usd:.2f}".replace(".", "٫")) + " دلار"

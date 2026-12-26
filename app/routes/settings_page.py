@@ -1,19 +1,21 @@
 """The Settings tab. Each section is its own small form that saves on its own."""
 
+import math
+
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import backup, config, dates, planner, practice, prefs, push, scheduler, stats, telegram
+from app import ai, backup, config, dates, planner, practice, prefs, push, scheduler, stats, telegram
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import JobRun, Routine, TemplateBlock
 from app.web import back, is_htmx, not_found, render
 
 router = APIRouter(dependencies=[Depends(require_page_login)])
-SECTIONS = ("reminders", "routines", "template", "targets", "practice", "telegram", "backup")
+SECTIONS = ("reminders", "routines", "template", "targets", "practice", "telegram", "ai", "backup")
 
 
 def _context(db: Session) -> dict:
@@ -28,6 +30,9 @@ def _context(db: Session) -> dict:
         "backups": backup.list_local()[:5],
         "last_backup": last.ran_at.astimezone(config.settings.timezone) if last else None,
         "telegram_ready": prefs.telegram_ready(p),
+        "ai_ready": ai.ready(p),
+        "ai_usage": ai.usage(db),
+        "ai_models": list(ai.MODELS.values()),
         "push_count": push.count(db),
         "targets_meta": stats.TARGETS,
         "kinds": planner.KIND_LABELS,
@@ -240,6 +245,50 @@ async def connect_telegram(request: Request, db: Session = Depends(get_db)):
 def disconnect_telegram(request: Request, db: Session = Depends(get_db)):
     prefs.set_many(db, {"telegram_token": "", "telegram_chat": "", "telegram_bot": "", "telegram_copy": False})
     return _section(request, db, "telegram", note="اتصال قطع شد.")
+
+
+# ---------- AI ----------
+
+
+@router.post("/app/settings/ai")
+async def connect_ai(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    key = (form.get("key") or "").strip()
+    if not key:
+        return _section(request, db, "ai", error="کلید را وارد کن.")
+    try:
+        await run_in_threadpool(ai.check_key, key)
+    except ai.AIError as exc:
+        return _section(request, db, "ai", error=str(exc))
+    prefs.set_many(db, {"ai_key": key})
+    return _section(request, db, "ai", note="وصل شد. حالا بعد از بررسی هر تمرین کدنویسی، دکمه‌ی بازخورد را می‌بینی.")
+
+
+@router.post("/app/settings/ai/options")
+async def save_ai_options(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    p = prefs.get_all(db)
+    model = form.get("model", "")
+    try:
+        budget = float(form.get("budget", ""))
+    except ValueError:
+        budget = math.nan
+    budget = min(max(budget, 0.1), 50.0) if math.isfinite(budget) else p["ai_monthly_budget"]
+    prefs.set_many(
+        db,
+        {
+            "ai_model": model if model in ai.MODELS else p["ai_model"],
+            "ai_daily_limit": _int(form.get("daily_limit"), 1, 200, p["ai_daily_limit"]),
+            "ai_monthly_budget": round(budget, 2),
+        },
+    )
+    return _section(request, db, "ai", note="ذخیره شد.")
+
+
+@router.post("/app/settings/ai/disconnect")
+def disconnect_ai(request: Request, db: Session = Depends(get_db)):
+    prefs.set_many(db, {"ai_key": ""})
+    return _section(request, db, "ai", note="اتصال قطع شد.")
 
 
 # ---------- Backup ----------

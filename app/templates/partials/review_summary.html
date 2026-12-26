@@ -1,0 +1,42 @@
+{% from "_icons.html" import icon %}
+{% from "_parts.html" import parts %}
+<section class="card ai-card" id="review-summary">
+  <h2 class="card-title">{{ icon("sparkle", 18) }}<span>جمع‌بندی هوش مصنوعی</span></h2>
+  {% if summary %}
+    <div class="ai-headline">{{ parts(summary.headline) }}</div>
+    {% for title, items, cls in [("خوب پیش رفت", summary.wins, "wins"), ("حواست باشد", summary.watch, "watch"), ("هفته‌ی بعد", summary.next_week, "next")] %}
+      {% if items %}
+      <h3 class="ai-sub {{ cls }}">{{ title }}</h3>
+      <ul class="ai-list {{ cls }}">
+        {% for item in items %}<li>{{ parts(item) }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    {% endfor %}
+    <div class="ai-meta">
+      <p class="mono-line" dir="ltr">{{ summary.model_name }}</p>
+      <p>هزینه: {{ summary.cost|money }}</p>
+    </div>
+  {% elif ai_ready %}
+    <p class="muted small">یادداشت‌ها را بنویس و ذخیره کن، بعد یک جمع‌بندی کوتاه از عددهای هفته و یادداشت‌هایت بگیر.</p>
+  {% else %}
+    <p class="muted small">برای جمع‌بندی، هوش مصنوعی را در تنظیمات وصل کن.</p>
+    <a class="pill-link" href="/app/settings#ai">{{ icon("settings", 14) }}<span>تنظیمات</span></a>
+  {% endif %}
+  {% if ai_ready or (summary and telegram_ready) %}
+  <div class="actions">
+    {% if ai_ready %}
+    <form method="post" action="/app/review/summary?o={{ offset }}" hx-post="/app/review/summary?o={{ offset }}"
+          hx-target="#review-summary" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <button class="btn primary" type="submit">{{ icon("sparkle", 16) }}<span>{% if summary %}جمع‌بندی دوباره{% else %}جمع‌بندی بگیر{% endif %}</span></button>
+    </form>
+    {% endif %}
+    {% if summary and telegram_ready %}
+    <form method="post" action="/app/review/telegram?o={{ offset }}" hx-post="/app/review/telegram?o={{ offset }}"
+          hx-target="#review-summary" hx-swap="outerHTML" hx-disabled-elt="find button">
+      <button class="btn" type="submit">{{ icon("send", 16) }}<span>فرستادن به تلگرام</span></button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% include "settings/_note.html" %}
+</section>

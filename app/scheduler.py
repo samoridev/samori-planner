@@ -93,8 +93,8 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
                 Reminder(
                     f"weekly:{today}",
                     "مرور هفتگی",
-                    "یک نگاه به پیشرفت این هفته بینداز و هفته‌ی بعد را بچین.",
-                    "/app/progress",
+                    "عددهای این هفته را ببین، چند خط یادداشت بنویس و هفته‌ی بعد را بچین.",
+                    "/app/review",
                 )
             )
 

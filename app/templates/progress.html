@@ -45,6 +45,14 @@
   </div>
 </section>
 
+{% if kind == "week" %}
+<a class="review-link" href="/app/review?o={{ offset }}">
+  {{ icon("edit", 18) }}
+  <span class="review-link-text"><strong>مرور هفتگی</strong><small>یادداشت‌های هفته و جمع‌بندی</small></span>
+  {{ icon("chev-l", 16) }}
+</a>
+{% endif %}
+
 <section class="card">
   <div class="card-head">
     <h2 class="card-title">ساعت‌ها</h2>

@@ -12,6 +12,7 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 COPY scripts ./scripts
+COPY evals ./evals
 
 # Run as a normal user, never as root. /data holds app data (a Docker volume).
 RUN useradd --create-home --uid 10001 appuser \

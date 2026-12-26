@@ -123,8 +123,69 @@ async function checkCode(code) {
   if (result.timeout) title = "بیش از پنج ثانیه طول کشید و متوقف شد. حلقه‌ی بی‌پایان داری؟";
   else if (!result.ok) title = "کد خطا داد. پیام خطا را پایین ببین.";
   showResult(passed, title, rows, result.stdout, result.error || "");
+  offerFeedback({
+    code,
+    checks: rows.map((r) => ({ label: r.label, passed: r.pass })),
+    output: result.stdout || "",
+    error: result.error || "",
+  });
   await finish(passed, code);
   return passed;
+}
+
+// ---------- AI feedback (code exercises, when a key is set in Settings) ----------
+
+const aiBtn = $("ai-btn");
+const aiBox = $("ai-feedback");
+let lastCheck = null;
+
+function offerFeedback(check) {
+  if (!aiBtn) return;
+  lastCheck = check;
+  aiBtn.hidden = false;
+  aiBtn.disabled = false;
+  aiBox.replaceChildren();
+}
+
+function hideFeedback() {
+  lastCheck = null;
+  if (aiBtn) aiBtn.hidden = true;
+  aiBox?.replaceChildren();
+}
+
+if (aiBtn) {
+  const label = aiBtn.querySelector("span");
+  const idle = label.textContent;
+  aiBtn.addEventListener("click", async () => {
+    if (!lastCheck) return;
+    aiBtn.disabled = true;
+    label.textContent = "در حال بررسی…";
+    try {
+      const res = await fetch(`/app/practice/x/${ex.id}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(lastCheck),
+      });
+      if (res.status === 401) {
+        location.href = "/app/login";
+        return;
+      }
+      // The server sends a small HTML card it rendered and escaped itself.
+      aiBox.innerHTML = await res.text();
+      aiBtn.hidden = true;
+      aiBox.firstElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      console.error(err);
+      const p = document.createElement("p");
+      p.className = "note bad";
+      p.textContent = "اینترنت وصل نیست. دوباره امتحان کن.";
+      aiBox.replaceChildren(p);
+      aiBtn.disabled = false;
+    } finally {
+      label.textContent = idle;
+    }
+  });
 }
 
 // ---------- Predict the output ----------
@@ -241,11 +302,13 @@ if (ex.kind === "code") {
   $("reset-btn").addEventListener("click", () => {
     editor.value = ex.starter;
     resultCard.hidden = true;
+    hideFeedback();
   });
 
   $("run-btn").addEventListener("click", async () => {
     const btn = $("run-btn");
     btn.disabled = true;
+    hideFeedback();
     try {
       const result = await runPython(editor.value, []);
       resultCard.hidden = false;

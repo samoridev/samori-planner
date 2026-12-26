@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from app import config, practice, prefs
+from app import ai, config, practice, prefs
 from app.auth import require_api_login, require_page_login
 from app.db import get_db
 from app.web import exercise_or_404, not_found, render, today
@@ -79,7 +80,7 @@ def _neighbours(ex: practice.Exercise):
 @router.get("/app/practice/x/{exercise_id}", dependencies=page_login)
 def exercise_page(request: Request, exercise_id: str, db: Session = Depends(get_db)):
     ex = exercise_or_404(exercise_id)
-    _, states = _states(db)
+    p, states = _states(db)
     topic = practice.catalog().topics[ex.topic_id]
     prog = practice.progress_map(db).get(ex.id)
     index = topic.exercises.index(ex)
@@ -95,6 +96,7 @@ def exercise_page(request: Request, exercise_id: str, db: Session = Depends(get_
             "locked": not _topic_open(states, topic),
             "next": _neighbours(ex),
             "is_review": bool(prog and prog.due and prog.due <= today()),
+            "ai_ready": ai.ready(p) and ex.kind == "code",
             "ex_data": {
                 "id": ex.id,
                 "kind": ex.kind,
@@ -128,3 +130,32 @@ def attempt(exercise_id: str, body: AttemptIn, db: Session = Depends(get_db)):
         "done_today": practice.solved_today(db, t, config.settings.timezone),
         "goal": p["practice_goal"],
     }
+
+
+class CheckIn(BaseModel):
+    label: str = Field(max_length=200)
+    passed: bool
+
+
+class FeedbackIn(BaseModel):
+    code: str = Field(max_length=20000)
+    checks: list[CheckIn] = Field(default_factory=list, max_length=20)
+    output: str = Field(default="", max_length=4000)
+    error: str = Field(default="", max_length=4000)
+
+
+@router.post("/app/practice/x/{exercise_id}/feedback", dependencies=[Depends(require_api_login)])
+async def feedback(request: Request, exercise_id: str, body: FeedbackIn, db: Session = Depends(get_db)):
+    """AI feedback on my last check of a code exercise, as an HTML card."""
+    ex = exercise_or_404(exercise_id)
+    if ex.kind != "code":
+        raise not_found()
+    # The labels come from the exercise file, not from the page.
+    labels = [c.label for c in ex.checks]
+    checks = [(labels[i], c.passed) for i, c in enumerate(body.checks[: len(labels)])]
+    p = prefs.get_all(db)
+    try:
+        view = await run_in_threadpool(ai.feedback, db, p, ex, body.code, checks, body.output, body.error)
+    except ai.AIError as exc:
+        return render(request, "partials/ai_feedback.html", {"error": str(exc)})
+    return render(request, "partials/ai_feedback.html", {"fb": view})

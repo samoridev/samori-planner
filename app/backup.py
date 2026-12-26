@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app import config, prefs
 from app.db import UTCDateTime, utcnow
 from app.models import (
+    AICall,
     Attempt,
     Block,
     Counter,
@@ -27,13 +28,17 @@ from app.models import (
     RoutineCheck,
     Task,
     TemplateBlock,
+    WeekReview,
 )
 
 log = logging.getLogger(__name__)
 FORMAT = 1
 KEEP = 14
 # Parents before children, so a restore never breaks a foreign key.
-MODELS = [Pref, TemplateBlock, Day, Block, Task, Routine, RoutineCheck, ExerciseProgress, Attempt, Counter]
+MODELS = [
+    Pref, TemplateBlock, Day, Block, Task, Routine, RoutineCheck, ExerciseProgress, Attempt, Counter,
+    AICall, WeekReview,
+]
 
 
 def _encode(value):

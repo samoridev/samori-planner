@@ -3,14 +3,15 @@
 Planner:   template_blocks -> days -> blocks, tasks
 Habits:    routines, routine_checks
 Practice:  exercise_progress, attempts (the exercises themselves are files in app/content)
-Progress:  counters (job applications, posts, messages...)
+Progress:  counters (job applications, posts, messages...), week_reviews
+AI:        ai_calls (every paid request: tokens, cost, answer; also the answer cache)
 System:    prefs, push_subscriptions, job_runs
 """
 
 import datetime as dt
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, String, Text, Time
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, UTCDateTime, utcnow
@@ -167,3 +168,36 @@ class JobRun(Base):
     __tablename__ = "job_runs"
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
     ran_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class WeekReview(Base):
+    """My Sunday review of one week (Saturday to Friday): my notes and an optional AI summary."""
+
+    __tablename__ = "week_reviews"
+    week_start: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    went_well: Mapped[str] = mapped_column(Text, default="")
+    hard: Mapped[str] = mapped_column(Text, default="")
+    next_focus: Mapped[str] = mapped_column(Text, default="")
+    summary_call_id: Mapped[int | None] = mapped_column(Integer)  # the ai_calls row with the summary
+    updated_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class AICall(Base):
+    """One request to the AI model. Used for cost control, as a cache, and for review."""
+
+    __tablename__ = "ai_calls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    purpose: Mapped[str] = mapped_column(String(20))  # "feedback" or "weekly"
+    subject: Mapped[str] = mapped_column(String(80), default="")  # exercise id or week start
+    cache_key: Mapped[str] = mapped_column(String(64), default="", index=True)
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(20))
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str] = mapped_column(Text, default="")
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost: Mapped[float] = mapped_column(Float, default=0.0)  # US dollars, as OpenRouter reports it
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    latin_fixes: Mapped[int] = mapped_column(Integer, default=0)  # Latin text moved out of Persian lines
+    result: Mapped[Any | None] = mapped_column(JSON)

@@ -34,10 +34,15 @@ DEFAULTS: dict[str, Any] = {
     # Backup
     "backup_on": True,
     "backup_time": "03:00",
+    # AI feedback (OpenRouter). See app/ai.py for the models and why these limits.
+    "ai_key": "",
+    "ai_model": "anthropic/claude-haiku-5.5",
+    "ai_daily_limit": 20,  # requests a day
+    "ai_monthly_budget": 1.0,  # US dollars a calendar month
 }
 
 # Never put these in backups or send them back to the page.
-SECRET_KEYS = {"telegram_token"}
+SECRET_KEYS = {"telegram_token", "ai_key"}
 
 TIME_KEYS = ("morning_time", "evening_time", "weekly_time", "backup_time")
 

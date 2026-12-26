@@ -1,0 +1,33 @@
+{# AI feedback on one exercise attempt. Needs: fb (ai.FeedbackView) or error. #}
+{% from "_icons.html" import icon %}
+{% from "_parts.html" import parts %}
+{% if error %}
+<section class="card ai-card bad" role="alert">
+  <h2 class="card-title">{{ icon("sparkle", 18) }}<span>بازخورد</span></h2>
+  <p class="para">{{ error }}</p>
+</section>
+{% else %}
+{% set verdicts = {"correct": "درست", "almost": "نزدیک", "wrong": "نیاز به اصلاح"} %}
+<section class="card ai-card v-{{ fb.verdict }}">
+  <div class="card-head">
+    <h2 class="card-title">{{ icon("sparkle", 18) }}<span>بازخورد</span></h2>
+    <span class="kind-chip verdict">{{ verdicts[fb.verdict] }}</span>
+  </div>
+  {{ parts(fb.summary) }}
+  {% if fb.points %}
+  <ol class="ai-points">
+    {% for point in fb.points %}<li>{{ parts(point) }}</li>{% endfor %}
+  </ol>
+  {% endif %}
+  {% if fb.next_step %}
+  <div class="ai-next">
+    <p class="field-label">قدم بعدی</p>
+    {{ parts(fb.next_step) }}
+  </div>
+  {% endif %}
+  <div class="ai-meta">
+    <p class="mono-line" dir="ltr">{{ fb.model_name }}</p>
+    <p>{% if fb.cached %}همین کد قبلاً بررسی شده بود، بدون هزینه{% else %}هزینه: {{ fb.cost|money }}{% endif %}</p>
+  </div>
+</section>
+{% endif %}

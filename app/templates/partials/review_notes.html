@@ -1,0 +1,15 @@
+{% from "_icons.html" import icon %}
+<section class="card" id="review-notes">
+  <h2 class="card-title">{{ icon("edit", 18) }}<span>یادداشت‌های من</span></h2>
+  <form class="form-grid" method="post" action="/app/review/notes?o={{ offset }}"
+        hx-post="/app/review/notes?o={{ offset }}" hx-target="#review-notes" hx-swap="outerHTML">
+    <label class="field wide"><span class="field-label">چه چیزی خوب پیش رفت؟</span>
+      <textarea class="input area" name="went_well" rows="3" maxlength="2000" dir="auto">{{ review.went_well if review else "" }}</textarea></label>
+    <label class="field wide"><span class="field-label">چه چیزی سخت بود یا جلوی کار را گرفت؟</span>
+      <textarea class="input area" name="hard" rows="3" maxlength="2000" dir="auto">{{ review.hard if review else "" }}</textarea></label>
+    <label class="field wide"><span class="field-label">هفته‌ی بعد روی چه چیزی تمرکز می‌کنم؟</span>
+      <textarea class="input area" name="next_focus" rows="3" maxlength="2000" dir="auto">{{ review.next_focus if review else "" }}</textarea></label>
+    <button class="btn primary wide" type="submit">ذخیره‌ی یادداشت‌ها</button>
+  </form>
+  {% include "settings/_note.html" %}
+</section>

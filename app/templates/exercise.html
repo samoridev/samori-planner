@@ -71,7 +71,11 @@
   <p class="result-title" id="result-title"></p>
   <ul class="checks" id="checks"></ul>
   <pre class="output" id="output" dir="ltr" hidden></pre>
+  {% if ai_ready %}
+  <button class="btn ghost" id="ai-btn" type="button" hidden>{{ icon("sparkle", 16) }}<span>بازخورد هوش مصنوعی</span></button>
+  {% endif %}
 </section>
+<div id="ai-feedback" aria-live="polite"></div>
 
 <section class="card explain" id="explain" hidden>
   <h2 class="card-title">{{ icon("bulb", 18) }}<span>چرا؟</span></h2>
