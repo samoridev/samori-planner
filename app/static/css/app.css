@@ -323,7 +323,24 @@ form.htmx-request button, .htmx-request.btn { opacity: .55; }
 .input.compact { width: auto; min-width: 0; height: 40px; padding: 0 10px; border-radius: 11px; }
 .input.num { width: 76px; text-align: center; font-family: var(--mono); }
 select.input { appearance: none; padding-inline-end: 14px; }
-input[type="time"].input { font-family: var(--mono); text-align: center; }
+/* Time fields. iPhone draws them its own way: taller and wider than every other field,
+   and with no height at all when empty. Make them plain boxes the size of the others. */
+input[type="time"].input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding-block: 0;
+  line-height: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  direction: ltr;
+}
+input[type="time"].input.compact { width: auto; height: 40px; padding: 0 10px; }
+input[type="time"].input::-webkit-date-and-time-value { min-height: 1.5em; margin: 0; text-align: center; }
+input[type="time"].input::-webkit-datetime-edit { padding: 0; }
+input[type="time"].input::-webkit-calendar-picker-indicator { margin: 0; opacity: .5; }
 
 .field { display: grid; gap: 6px; min-width: 0; }
 .field-label { color: var(--muted); font-size: 13px; }
@@ -790,6 +807,22 @@ details > summary::-webkit-details-marker { display: none; }
 .edit-sum strong { font-weight: 650; font-size: 15px; }
 .edit-sum small { font-size: 12.5px; color: var(--muted); }
 .rest-form { display: grid; gap: 8px; justify-items: start; padding-top: 4px; }
+
+/* Calendar and clock: two big choices */
+.mode-form { display: grid; gap: 12px; }
+.mode-choices { display: grid; gap: 8px; }
+.mode-choice { position: relative; cursor: pointer; }
+.mode-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.mode-body {
+  display: grid; gap: 2px; line-height: 1.6; padding: 12px 14px; border-radius: 16px;
+  background: rgba(0, 0, 0, .14); border: 1px solid var(--line);
+  transition: border-color .2s var(--ease), background .2s var(--ease);
+}
+.mode-body strong { font-size: 15px; font-weight: 650; }
+.mode-body small { font-size: 12.5px; color: var(--muted); }
+.mode-choice input:checked + .mode-body { border-color: var(--accent); background: var(--accent-soft); }
+.mode-choice input:checked + .mode-body strong { color: var(--accent); }
+.mode-choice input:focus-visible + .mode-body { outline: 2px solid var(--accent-2); }
 
 .status-line { display: flex; align-items: center; gap: 6px; font-weight: 650; }
 .status-line.ok { color: var(--green); }

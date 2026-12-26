@@ -4,7 +4,7 @@ from datetime import date, time
 
 from sqlalchemy import select
 
-from app import prefs, stats
+from app import clock, prefs, stats
 from app.models import Counter, Routine, TemplateBlock
 from tests.conftest import HX
 
@@ -18,6 +18,7 @@ def test_progress_pages_render(auth):
 
 
 def test_periods_follow_the_persian_calendar():
+    clock.set_mode("jalali")
     today = date(2026, 12, 26)  # Saturday, 5 Dey 1405
     week = stats.make_period("week", 0, today)
     assert week.start == today and len(week.buckets) == 7
@@ -28,6 +29,23 @@ def test_periods_follow_the_persian_calendar():
     assert year.start == date(2026, 3, 21) and len(year.buckets) == 12  # 1 Farvardin 1405
     last_month = stats.make_period("month", -1, today)
     assert last_month.end == date(2026, 12, 21)
+    assert month.title == "دی ۱۴۰۵" and year.title == "سال ۱۴۰۵"
+
+
+def test_periods_follow_the_gregorian_calendar():
+    today = date(2026, 12, 26)  # the default mode: Gregorian, New York time
+    week = stats.make_period("week", 0, today)
+    assert week.start == today and len(week.buckets) == 7  # the week still starts on Saturday
+    assert week.subtitles == ["۲۶ دسامبر تا ۱ ژانویه", "۵ دی تا ۱۱ دی"]
+    month = stats.make_period("month", 0, today)
+    assert (month.start, month.end, month.title) == (date(2026, 12, 1), date(2026, 12, 31), "دسامبر ۲۰۲۶")
+    assert len(month.buckets) == 31 and month.buckets[0].label == "۱"
+    assert stats.make_period("month", 1, today).start == date(2027, 1, 1)
+    assert stats.make_period("month", -12, today).start == date(2025, 12, 1)
+    year = stats.make_period("year", 0, today)
+    assert (year.start, year.end, year.title) == (date(2026, 1, 1), date(2026, 12, 31), "سال ۲۰۲۶")
+    assert len(year.buckets) == 12 and year.buckets[-1].is_today
+    assert year.subtitles == ["۱۴۰۴ تا ۱۴۰۵"]
 
 
 def test_counter_plus_and_minus(auth, db):

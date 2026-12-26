@@ -93,7 +93,7 @@
       <li class="plan{% if e.done %} done{% endif %}">
         <span class="plan-dot"></span>
         <span class="plan-text">
-          <span class="plan-time">{{ e.date|jshort }}، {{ e.time|t }}</span>
+          <span class="plan-time">{{ e.date|dshort }}، {{ e.time|t }}</span>
           <strong dir="auto">{{ e.title }}</strong>
         </span>
       </li>

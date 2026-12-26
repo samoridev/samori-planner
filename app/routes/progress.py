@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy.orm import Session
 
-from app import config, practice, prefs, stats
+from app import clock, practice, prefs, stats
 from app.auth import require_page_login
 from app.db import get_db
 from app.web import back, is_htmx, not_found, render, today
@@ -13,7 +13,7 @@ router = APIRouter(dependencies=[Depends(require_page_login)])
 
 def _context(db: Session, kind: str, offset: int) -> dict:
     t = today()
-    tz = config.settings.timezone
+    tz = clock.tz()
     p = prefs.get_all(db)
     period = stats.make_period(kind, offset, t)
     s = stats.compute(db, period, t, tz, p["targets"])

@@ -4,7 +4,7 @@ import json
 import re
 from datetime import date, timedelta
 
-from app import practice
+from app import clock, practice
 from app.models import ExerciseProgress
 from scripts.check_content import check_all
 
@@ -78,7 +78,7 @@ def test_streak_counts_days_in_a_row(db, settings):
 
     from app.models import Attempt
 
-    tz = settings.timezone
+    tz = clock.tz()
     for days_ago in (0, 1, 2, 4):
         moment = datetime.combine(TODAY - timedelta(days=days_ago), datetime.min.time(), tzinfo=tz).replace(hour=12)
         db.add(Attempt(exercise_id="variables-predict", passed=True, created_at=moment))

@@ -30,7 +30,7 @@
 <article class="card entry" id="entry-{{ entry.id }}">
   <div class="card-head">
     <div class="entry-head">
-      <strong>{{ entry.date|jalali }}</strong>
+      <strong>{{ entry.date|dlong }}</strong>
       <small class="muted small">ساعت {{ entry.created_at|clock }}</small>
     </div>
     {% if entry.mood %}<span class="kind-chip mood m{{ entry.mood }}">{{ moods[entry.mood] }}</span>{% endif %}

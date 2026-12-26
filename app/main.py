@@ -10,7 +10,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import config, db, planner, push, scheduler
+from app import clock, config, db, planner, push, scheduler
 from app.routes import assistant, journal, plans, practice, progress, review, settings_page, system, today
 from app.web import BASE_DIR
 
@@ -58,6 +58,7 @@ async def lifespan(app: FastAPI):
     with db.SessionLocal() as session:
         planner.seed_defaults(session)
         push.import_legacy_file(session, settings.data_dir)
+        clock.load(session)  # Gregorian on New York time, or Jalali on Tehran time
     task = asyncio.create_task(scheduler.loop()) if settings.scheduler_enabled else None
     yield
     if task:

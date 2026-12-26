@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, config, practice, prefs
+from app import ai, clock, practice, prefs
 from app.auth import require_api_login, require_page_login
 from app.db import get_db
 from app.web import exercise_or_404, not_found, render, today
@@ -27,7 +27,7 @@ def _topic_open(states, topic: practice.Topic) -> bool:
 def overview(request: Request, db: Session = Depends(get_db)):
     p, states = _states(db)
     t = today()
-    tz = config.settings.timezone
+    tz = clock.tz()
     next_ex, is_review = practice.next_exercise(db, states, t)
     progress = practice.progress_map(db)
     return render(
@@ -127,7 +127,7 @@ def attempt(exercise_id: str, body: AttemptIn, db: Session = Depends(get_db)):
     return {
         "solved": prog.solved,
         "review_due": prog.due.isoformat() if prog.due else None,
-        "done_today": practice.solved_today(db, t, config.settings.timezone),
+        "done_today": practice.solved_today(db, t, clock.tz()),
         "goal": p["practice_goal"],
     }
 

@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/app/static/css/app.css?v={{ version }}">
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}"{% block body_attrs %}{% endblock %}>
+<body class="{% block body_class %}{% endblock %}" data-tz="{{ clock_tz() }}"{% block body_attrs %}{% endblock %}>
 {% block body %}{% endblock %}
 <script src="/app/static/vendor/htmx.min.js?v=2.0.11" defer></script>
 <script type="module" src="/app/static/js/app.js?v={{ version }}"></script>

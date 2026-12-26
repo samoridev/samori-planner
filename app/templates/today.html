@@ -10,8 +10,8 @@
 <section class="hero">
   <div class="hero-text">
     <p class="eyebrow">{% if is_today %}{{ greeting }}{% else %}{{ relative }}{% endif %}</p>
-    <h1 class="date">{{ jalali }}</h1>
-    <p class="date-sub">{{ gregorian }}</p>
+    <h1 class="date">{{ date_main }}</h1>
+    <p class="date-sub">{{ date_other }}</p>
   </div>
   {% if day and not day.is_rest and summary.total %}{% include "partials/summary.html" %}{% endif %}
 </section>

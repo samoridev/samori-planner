@@ -9,7 +9,7 @@ from datetime import date, datetime, time, timedelta
 import pytest
 from sqlalchemy import select
 
-from app import agenda, ai, assistant, backup, planner, prefs, scheduler
+from app import agenda, ai, assistant, backup, clock, planner, prefs, scheduler
 from app.models import AICall, AssistantMessage, Day, Event, JournalEntry, Task, TemplateBlock
 from app.web import today
 from tests.conftest import HX
@@ -20,7 +20,7 @@ MON_WED_FRI = 1 << 0 | 1 << 2 | 1 << 4
 
 
 def at(settings, d: date, hour: int, minute: int = 0) -> datetime:
-    return datetime.combine(d, time(hour, minute), tzinfo=settings.timezone)
+    return datetime.combine(d, time(hour, minute), tzinfo=clock.tz())
 
 
 @pytest.fixture

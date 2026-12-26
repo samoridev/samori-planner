@@ -1,0 +1,20 @@
+<section class="card set" id="calendar">
+  <h2 class="set-title">تقویم و ساعت</h2>
+  <p class="muted small">تاریخ‌ها، شروع و پایان روز، همه‌ی یادآورها و دستیار با همین حالت کار می‌کنند.</p>
+  <form class="mode-form" method="post" action="/app/settings/calendar" hx-post="/app/settings/calendar" hx-target="#calendar" hx-swap="outerHTML">
+    <div class="mode-choices">
+      {% for m, now_text in modes %}
+      <label class="mode-choice">
+        <input type="radio" name="calendar" value="{{ m.key }}"{% if m.key == mode.key %} checked{% endif %}>
+        <span class="mode-body">
+          <strong>{{ m.label }}</strong>
+          <small>الان: {{ now_text }}</small>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="muted small">ساعت‌هایی که ثبت کرده‌ای همان عدد می‌مانند. بلوکی که ساعت ۹ صبح است، بعد از تغییر هم ساعت ۹ صبح است، ولی به ساعت شهر تازه.</p>
+    <button class="btn primary wide" type="submit">ذخیره</button>
+    {% include "settings/_note.html" %}
+  </form>
+</section>

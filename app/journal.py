@@ -6,7 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agenda import day_relative
-from app.dates import WEEKDAYS, jalali_short
+from app.clock import short
+from app.dates import WEEKDAYS
 from app.models import JournalEntry
 from app.planner import PlannerError
 
@@ -74,7 +75,7 @@ def date_options(today: date, selected: date | None = None) -> list[tuple[str, s
     for d in days:
         rel = day_relative(d, today)
         weekday = WEEKDAYS[d.weekday()]
-        out.append((d.isoformat(), f"{rel}، {jalali_short(d)}" if rel == weekday else f"{rel}، {weekday} {jalali_short(d)}"))
+        out.append((d.isoformat(), f"{rel}، {short(d)}" if rel == weekday else f"{rel}، {weekday} {short(d)}"))
     return out
 
 

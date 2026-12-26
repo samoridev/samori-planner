@@ -8,14 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, backup, config, dates, planner, practice, prefs, push, scheduler, stats, telegram
+from app import ai, backup, clock, config, dates, planner, practice, prefs, push, scheduler, stats, telegram
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import JobRun, Routine, TemplateBlock
 from app.web import back, is_htmx, not_found, render
 
 router = APIRouter(dependencies=[Depends(require_page_login)])
-SECTIONS = ("reminders", "routines", "template", "targets", "practice", "telegram", "ai", "backup")
+SECTIONS = ("calendar", "reminders", "routines", "template", "targets", "practice", "telegram", "ai", "backup")
 
 
 def _context(db: Session) -> dict:
@@ -28,7 +28,7 @@ def _context(db: Session) -> dict:
         "routines": list(db.scalars(select(Routine).order_by(Routine.time, Routine.id))),
         "levels": practice.catalog().levels,
         "backups": backup.list_local()[:5],
-        "last_backup": last.ran_at.astimezone(config.settings.timezone) if last else None,
+        "last_backup": last.ran_at.astimezone(clock.tz()) if last else None,
         "telegram_ready": prefs.telegram_ready(p),
         "ai_ready": ai.ready(p),
         "ai_usage": ai.usage(db),
@@ -39,7 +39,8 @@ def _context(db: Session) -> dict:
         "kinds": planner.KIND_LABELS,
         "vapid_public_key": config.settings.vapid_public_key,
         "mask_days": planner.mask_days,
-        "tz_name": str(config.settings.timezone),
+        "mode": clock.current(),
+        "modes": [(m, clock.preview(m)) for m in clock.MODES.values()],
     }
 
 
@@ -61,6 +62,20 @@ def _time_or(value: str, fallback: str) -> str:
         return dates.hhmm(dates.parse_hhmm(value))
     except ValueError:
         return fallback
+
+
+# ---------- Calendar and clock ----------
+
+
+@router.post("/app/settings/calendar")
+async def save_calendar(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    key = form.get("calendar", "")
+    if key not in clock.MODES:
+        return _section(request, db, "calendar", error="یکی از دو حالت را انتخاب کن.")
+    prefs.set_many(db, {"calendar": key})
+    mode = clock.set_mode(key)
+    return _section(request, db, "calendar", note=f"ذخیره شد. از حالا همه‌چیز به ساعت {mode.city} است.")
 
 
 # ---------- Reminders ----------

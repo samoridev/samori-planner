@@ -7,7 +7,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from app import config, dates, planner, practice
+from app import clock, config, dates, planner, practice
 
 BASE_DIR = Path(__file__).parent
 
@@ -18,11 +18,11 @@ env.filters["t"] = dates.time_fa
 env.filters["hhmm"] = dates.hhmm
 env.filters["dur"] = dates.duration_fa
 env.filters["hours"] = dates.hours_fa
-env.filters["jalali"] = dates.jalali_label
-env.filters["jshort"] = dates.jalali_short
-env.filters["greg"] = dates.gregorian_label
+# Dates in the active calendar (Settings: Jalali on Tehran time, or Gregorian on New York time)
+env.filters["dlong"] = clock.label
+env.filters["dshort"] = clock.short
 env.filters["money"] = dates.money_fa
-env.filters["clock"] = lambda value: dates.time_fa(value.astimezone(config.settings.timezone).time())
+env.filters["clock"] = clock.time_of
 env.globals.update(
     version=config.settings.version,
     kind_labels=planner.KIND_LABELS,
@@ -38,10 +38,12 @@ EXERCISE_KIND_LABELS = {
     "code": "نوشتن کد",
 }
 env.globals["exercise_kinds"] = EXERCISE_KIND_LABELS
+# The app's clock for the page scripts ("45 minutes left"), which must not use the phone's own.
+env.globals["clock_tz"] = lambda: clock.tz().key
 
 
 def now_local() -> datetime:
-    return datetime.now(config.settings.timezone)
+    return clock.now()
 
 
 def today() -> date:

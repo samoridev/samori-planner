@@ -33,6 +33,16 @@ def _empty_postgres(url: str) -> str:
     return url
 
 
+@pytest.fixture(autouse=True)
+def default_clock():
+    """Every test starts on the default calendar (Gregorian, New York time)."""
+    from app import clock
+
+    clock.set_mode(clock.DEFAULT)
+    yield
+    clock.set_mode(clock.DEFAULT)
+
+
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
     test_settings = replace(

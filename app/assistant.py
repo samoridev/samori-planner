@@ -16,12 +16,12 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app import agenda, ai, config, dates, journal, planner
+from app import agenda, ai, clock, dates, journal, planner
 from app.models import AICall, AssistantMessage, Event, JournalEntry, Task
 from app.planner import PlannerError
 from app.practice import Part
 
-VERSION = "assistant-2"
+VERSION = "assistant-3"  # 3: dates and clock follow the calendar setting
 MAX_ACTIONS = 8
 MAX_MESSAGE = 2000
 HISTORY = 6  # earlier messages sent along, for "move it to five"
@@ -60,8 +60,8 @@ SCHEMA = {
 
 SYSTEM = """\
 You are the planning assistant inside the user's personal daily planner app. The user speaks
-Persian and lives in New York. Messages are often dictated by voice, so expect recognition
-mistakes and read them for the intended meaning.
+Persian. Every time is on the clock named in the "Now" line. Messages are often dictated by
+voice, so expect recognition mistakes and read them for the intended meaning.
 
 What you can do, through "actions":
 - add_event: a plan or appointment at a set time. Fields: date, time, end_time (or null),
@@ -90,8 +90,8 @@ Rules:
 - Every unused field is null.
 
 The reply: Persian, one to three short sentences, saying what you did with the day and time.
-Name a day as the calendar table does (tomorrow, Thursday, or the Persian date); never write a
-Gregorian date and never work one out yourself.
+Name a day as the calendar table does (tomorrow, Thursday, or the date in its last column, in
+that calendar); never write a date in another calendar and never work one out yourself.
 When listing plans, one plan per line. Strict language rule: not a single Latin letter in the
 reply (write names in Persian letters). Persian digits. No emojis."""
 
@@ -104,11 +104,7 @@ def calendar_lines(today: date) -> list[str]:
     for i in range(-CALENDAR_BACK, CALENDAR_AHEAD + 1):
         d = today + timedelta(days=i)
         tag = {0: "today", 1: "tomorrow", -1: "yesterday", 2: "day after tomorrow"}.get(i, "")
-        j = dates.jalali(d)
-        lines.append(
-            f"{d.isoformat()} | {d.strftime('%A')}{f' ({tag})' if tag else ''} | "
-            f"{dates.WEEKDAYS[d.weekday()]} {j.day} {dates.JALALI_MONTHS[j.month - 1]} {j.year}"
-        )
+        lines.append(f"{d.isoformat()} | {d.strftime('%A')}{f' ({tag})' if tag else ''} | {clock.label(d)}")
     return lines
 
 
@@ -121,10 +117,11 @@ def _event_line(e: Event) -> str:
 
 def build_prompt(db: Session, now: datetime, text: str, history: list[AssistantMessage]) -> str:
     today = now.date()
+    mode = "Jalali (Persian)" if clock.is_jalali() else "Gregorian"
     out = [
-        f"Now: {today.isoformat()} {now.strftime('%H:%M')} ({now.strftime('%A')}), timezone {config.settings.timezone}.",
+        f"Now: {today.isoformat()} {now.strftime('%H:%M')} ({now.strftime('%A')}), {clock.tz()} time.",
         "",
-        "Calendar (date | weekday | Persian date):",
+        f"Calendar (date | weekday | the date as the reply writes it, {mode} calendar):",
         *calendar_lines(today),
         "",
         "<data>",
@@ -209,7 +206,7 @@ def count_fixes(data: dict) -> int:
 
 def _when(d: date, t, today: date) -> str:
     rel = agenda.day_relative(d, today)
-    head = rel if rel in ("امروز", "فردا", "دیروز", "پس‌فردا") else f"{rel} {dates.jalali_short(d)}"
+    head = rel if rel in ("امروز", "فردا", "دیروز", "پس‌فردا") else f"{rel} {clock.short(d)}"
     return f"{head}، ساعت {dates.time_fa(t)}" if t is not None else head
 
 

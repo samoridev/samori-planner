@@ -6,14 +6,14 @@ from datetime import date, datetime, time
 
 from sqlalchemy import select
 
-from app import backup, planner, prefs, scheduler
+from app import backup, clock, planner, prefs, scheduler
 from app.models import Day, Routine, Task
 
 MONDAY = date(2030, 1, 7)
 
 
 def at(settings, hour, minute=0, day=MONDAY):
-    return datetime.combine(day, time(hour, minute), tzinfo=settings.timezone)
+    return datetime.combine(day, time(hour, minute), tzinfo=clock.tz())
 
 
 def keys(reminders):

@@ -31,10 +31,30 @@ function updateBadge() {
   (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 
+// Minutes since midnight on the app's clock (New York or Tehran, from Settings),
+// not the phone's: the phone may be in another time zone.
+let wallClock = null;
+try {
+  wallClock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: document.body.dataset.tz || undefined,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+} catch {
+  wallClock = null;
+}
+
+function minutesNow(now) {
+  if (!wallClock) return now.getHours() * 60 + now.getMinutes();
+  const parts = Object.fromEntries(wallClock.formatToParts(now).map((p) => [p.type, p.value]));
+  return (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+}
+
 // "45 minutes left" and "1 hour since start" texts, refreshed every 30 seconds.
 function tick() {
   const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowMin = minutesNow(now);
   document.querySelectorAll("[data-end-min]").forEach((el) => {
     el.textContent = durationFa(Number(el.dataset.endMin) - nowMin) + " مانده";
   });

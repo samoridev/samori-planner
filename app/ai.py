@@ -36,7 +36,7 @@ import requests
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import config
+from app import clock
 from app.dates import fa_digits
 from app.db import utcnow
 from app.models import AICall
@@ -362,7 +362,7 @@ class Usage:
 
 
 def usage(db: Session, now: datetime | None = None) -> Usage:
-    tz = config.settings.timezone
+    tz = clock.tz()
     local = (now or utcnow()).astimezone(tz)
     day_start = datetime.combine(local.date(), dtime.min, tzinfo=tz)
     month_start = datetime.combine(local.date().replace(day=1), dtime.min, tzinfo=tz)

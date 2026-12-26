@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, config, journal, prefs, stats, telegram
+from app import ai, clock, journal, prefs, stats, telegram
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import AICall, WeekReview
@@ -23,7 +23,7 @@ def _week(db: Session, o: int) -> tuple[stats.Period, stats.Stats, dict]:
     t = today()
     p = prefs.get_all(db)
     period = stats.make_period("week", o, t)
-    return period, stats.compute(db, period, t, config.settings.timezone, p["targets"]), p
+    return period, stats.compute(db, period, t, clock.tz(), p["targets"]), p
 
 
 def _review(db: Session, period: stats.Period) -> WeekReview | None:

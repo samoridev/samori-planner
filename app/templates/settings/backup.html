@@ -9,7 +9,7 @@
     </div>
     <button class="btn wide" type="submit">ذخیره</button>
   </form>
-  <p class="muted small">{% if last_backup %}آخرین پشتیبان: {{ last_backup|jalali }}، ساعت {{ last_backup.time()|t }}{% else %}هنوز پشتیبانی ساخته نشده است.{% endif %}</p>
+  <p class="muted small">{% if last_backup %}آخرین پشتیبان: {{ last_backup|dlong }}، ساعت {{ last_backup.time()|t }}{% else %}هنوز پشتیبانی ساخته نشده است.{% endif %}</p>
   {% if backups %}<p class="muted small">{{ backups|length|fa }} نسخه‌ی آخر روی سرور نگه داشته می‌شود.</p>{% endif %}
   <div class="actions">
     <form method="post" action="/app/settings/backup/now" hx-post="/app/settings/backup/now" hx-target="#backup" hx-swap="outerHTML">

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app import agenda, config, prefs
+from app import agenda, clock, prefs
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import Event
@@ -117,7 +117,7 @@ def toggle_plan(request: Request, event_id: int, where: str = Form(""), db: Sess
 @router.get("/app/plans/{event_id}.ics")
 def plan_ics(event_id: int, db: Session = Depends(get_db)):
     event = _event_or_404(db, event_id)
-    body = agenda.ics(event, config.settings.timezone)
+    body = agenda.ics(event, clock.tz())
     return Response(
         body,
         media_type="text/calendar; charset=utf-8",

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app import agenda, config, dates, planner, practice, prefs
+from app import agenda, clock, dates, planner, practice, prefs
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import DONE, Block, Day, Routine, Task
@@ -37,7 +37,7 @@ def _week(db: Session, d: date) -> list[dict]:
         out.append({
             "date": x,
             "letter": dates.WEEKDAY_LETTERS[x.weekday()],
-            "num": dates.fa_digits(dates.jalali(x).day),
+            "num": clock.day_number(x),
             "url": day_url(x),
             "selected": x == d,
             "today": x == t,
@@ -81,8 +81,8 @@ def day_page(request: Request, db: Session, d: date):
     next_ex, is_review = practice.next_exercise(db, states, t)
     ctx.update(
         greeting=dates.greeting(ctx["now"]),
-        jalali=dates.jalali_label(d),
-        gregorian=dates.gregorian_label(d),
+        date_main=clock.label(d),
+        date_other=clock.other_label(d),
         relative=dates.relative_day(d, t),
         week=_week(db, d),
         prev_week=day_url(d - timedelta(days=7)),
@@ -94,9 +94,9 @@ def day_page(request: Request, db: Session, d: date):
             "next": next_ex,
             "is_review": is_review,
             "reviews": len(practice.due_reviews(db, t)),
-            "done": practice.solved_today(db, t, config.settings.timezone),
+            "done": practice.solved_today(db, t, clock.tz()),
             "goal": p["practice_goal"],
-            "streak": practice.streak(db, config.settings.timezone, t),
+            "streak": practice.streak(db, clock.tz(), t),
         },
         tab="today",
     )

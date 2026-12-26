@@ -326,9 +326,9 @@ def test_weekly_summary_to_telegram(auth, connected, calls, monkeypatch):
 def test_weekly_reminder_opens_the_review(db):
     from datetime import datetime
 
-    from app import config, scheduler
+    from app import clock, scheduler
 
-    sunday_evening = datetime(2026, 12, 27, 18, 5, tzinfo=config.settings.timezone)
+    sunday_evening = datetime(2026, 12, 27, 18, 5, tzinfo=clock.tz())
     prefs.set_many(db, {"remind_blocks": False, "backup_on": False})
     due = [r for r in scheduler.collect_due(db, sunday_evening) if r.key.startswith("weekly:")]
     assert due and due[0].path == "/app/review"

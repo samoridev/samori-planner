@@ -14,7 +14,7 @@ from pathlib import Path
 from sqlalchemy import Date, Time, delete, select, text
 from sqlalchemy.orm import Session
 
-from app import config, prefs
+from app import clock, config, prefs
 from app.db import UTCDateTime, utcnow
 from app.models import (
     AICall,
@@ -120,7 +120,7 @@ def _reset_sequences(db: Session) -> None:
 
 def make_backup(db: Session) -> tuple[str, bytes]:
     data = json.dumps(export_data(db), ensure_ascii=False, separators=(",", ":")).encode()
-    stamp = datetime.now(config.settings.timezone).strftime("%Y-%m-%d_%H%M")
+    stamp = clock.now().strftime("%Y-%m-%d_%H%M")
     return f"samori-planner_{stamp}.json.gz", gzip.compress(data, mtime=0)
 
 

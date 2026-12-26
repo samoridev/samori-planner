@@ -45,7 +45,7 @@ my own server at `samori.tech/app` for near-zero monthly cost.
   distractor) and *write code*, checked by hidden tests. Hints, then the solution after two
   failed tries. Missed exercises come back for review (Leitner boxes: 1, 3, 7, 21 days).
   The next level unlocks at 60% of the previous one.
-- **Progress.** Week, month and year views (Jalali months): real vs planned hours per
+- **Progress.** Week, month and year views (months of the active calendar): real vs planned hours per
   kind of work, coding hours, finished blocks, solved exercises and success rate, streak,
   and weekly targets with "+1" counters (job applications, posts, messages, meetups).
 - **AI feedback.** After checking a code exercise, one tap asks a small model what is wrong
@@ -54,7 +54,11 @@ my own server at `samori.tech/app` for near-zero monthly cost.
 - **Weekly review.** On Sunday the reminder opens a review of the week: the numbers, three
   short notes of my own, and an optional AI summary (what went well, what to watch, three
   actions for next week) that can be sent to Telegram.
-- **Settings.** Every reminder and its time, routines, the day template with weekdays per
+- **Calendar and clock.** One setting: Gregorian dates on New York time, or Jalali dates on
+  Tehran time. It decides what "today" is, when every reminder fires, how dates are written
+  (the other calendar sits on its own line below) and what the assistant is told. Saved times
+  keep their numbers: a 09:00 block is 09:00 on the new clock.
+- **Settings.** The calendar and clock, every reminder and its time, routines, the day template with weekdays per
   block, rest days, weekly targets, practice goal and level, Telegram, AI (text model, voice
   model, daily cap, monthly budget, spend so far), and backups.
 - **Backups.** Every night all data is exported to a gzipped JSON file, kept on the server
@@ -102,6 +106,7 @@ app/
   agenda.py       one-off plans: validation, reminders, the .ics file
   journal.py      journal entries and moods
   assistant.py    the assistant: prompt with a calendar table, checked actions, undo
+  clock.py        the calendar mode: its time zone, "today", dates in that calendar
   scheduler.py    which reminders are due now; deliver; nightly backup
   practice.py     content loader + spaced repetition + level unlocking
   ai.py           OpenRouter client: structured output, speech to text, cache, limits,
@@ -130,6 +135,10 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
 - **The scheduler lives in the app.** One small loop instead of an extra service or an n8n
   workflow that runs every minute. A `job_runs` table makes every reminder fire once, even
   after a restart, and a 15-minute grace window drops reminders that are too late to help.
+- **One clock, chosen in the app.** Dates and times are stored as wall-clock values (a plan
+  on 2026-12-27 at 09:00) plus UTC instants for things that happened. The calendar setting
+  picks the zone they are read in, so switching to Tehran moves every reminder with it. The
+  page scripts get the same zone, so "45 minutes left" never uses the phone's own clock.
 - **Exercises are data, not code.** One TOML file per topic, read with the standard library
   (`tomllib`). A script proves every exercise is correct before it ships.
 - **Declarative Web Push payloads.** iOS 18.4+ can show them without waking the service
@@ -173,7 +182,8 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
   strict schema; an action is one of `add_event`, `update_event`, `delete_event`, `add_task`,
   `add_journal`. The model never touches the database.
 - **No date arithmetic in the model.** The prompt carries a calendar table (a week back,
-  45 days ahead: ISO date, English weekday, Jalali date), so "Thursday" or "the 10th of Dey"
+  45 days ahead: ISO date, English weekday, the date in the active calendar), so "Thursday"
+  or "the 10th of Dey"
   is a lookup, not a calculation. It also gets the plans with their ids, today's and
   tomorrow's blocks and open tasks, and the last six messages ("move it to five").
 - **Every action is checked** (dates in range, end after start, a plan id that exists, at most
@@ -189,7 +199,8 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
 ### Persian RTL UI rule
 
 Persian and Latin text never share a line. Code and English terms get their own LTR block.
-Dates are shown in Jalali, with Gregorian on its own line below; the week starts on Saturday.
+Dates are shown in the active calendar (Settings), with the other one on its own line below;
+the week starts on Saturday in both.
 `scripts/check_content.py` fails if any Persian text in the exercises contains Latin letters.
 
 ## Writing exercises

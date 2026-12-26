@@ -3,17 +3,20 @@
 Each job has a key (for example "routine:3:2026-12-26") saved in job_runs once it
 has run, so a reminder is never sent twice. A reminder that is more than
 15 minutes late (the server was down) is skipped instead of arriving at a wrong time.
+
+Every time is read on the clock of the calendar setting (app/clock.py): New York
+time with Gregorian dates, Tehran time with Jalali dates.
 """
 
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import agenda, backup, config, planner, prefs, push, telegram
+from app import agenda, backup, clock, planner, prefs, push, telegram
 from app.dates import duration_fa, fa_digits, parse_hhmm, time_fa
 from app.db import SessionLocal, utcnow
 from app.models import ACTIVE, DONE, PLANNED, JobRun
@@ -32,7 +35,7 @@ class Reminder:
 
 
 def _at(day: date, t: time) -> datetime:
-    return datetime.combine(day, t, tzinfo=config.settings.timezone)
+    return datetime.combine(day, t, tzinfo=clock.tz())
 
 
 def _in_window(now: datetime, at: datetime) -> bool:
@@ -56,6 +59,7 @@ def remaining_today(db: Session, today: date) -> int:
 def collect_due(db: Session, now: datetime) -> list[Reminder]:
     """Every reminder that should go out right now and has not gone out yet."""
     p = prefs.get_all(db)
+    now = now.astimezone(clock.tz())
     today = now.date()
     day = planner.ensure_day(db, today)
     due: list[Reminder] = []
@@ -76,13 +80,13 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
                 body = fa_digits(f"{span}، با {open_tasks} کار") if open_tasks else span
                 due.append(Reminder(f"block:{block.id}", block.title, body))
 
-    tz = config.settings.timezone
+    tz = clock.tz()
     for event in agenda.reminder_candidates(db, today):
         at = agenda.remind_at(event, tz)
         if at is not None and _in_window(now, at):
             due.append(
                 Reminder(
-                    f"event:{event.id}:{at.strftime('%Y%m%d%H%M')}",  # a new time means a new reminder
+                    f"event:{event.id}:{at.astimezone(UTC):%Y%m%d%H%M}",  # a new time (or clock) means a new reminder
                     event.title,
                     agenda.reminder_body(event, today),
                     "/app/plans",
@@ -188,9 +192,10 @@ def _remember(db: Session, key: str, replace: bool = False) -> None:
 
 def run_once(now: datetime | None = None) -> list[str]:
     """One scheduler tick. Returns the keys of the jobs that ran."""
-    now = now or datetime.now(config.settings.timezone)
     ran = []
     with SessionLocal() as db:
+        clock.load(db)  # the calendar setting may have changed (Settings, or a restored backup)
+        now = (now or clock.now()).astimezone(clock.tz())
         due = collect_due(db, now)
         for reminder in due:
             _remember(db, reminder.key)  # first, so a crash never causes a repeat

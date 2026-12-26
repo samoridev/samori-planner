@@ -12,6 +12,9 @@ from app.models import Pref
 # Weekday numbers follow Python: Monday = 0 ... Sunday = 6.
 DEFAULTS: dict[str, Any] = {
     "rest_days": [5],  # Saturday
+    # "gregorian": Gregorian dates on New York time; "jalali": Jalali dates on Tehran time.
+    # Decides "today", every reminder and how dates are written. See app/clock.py.
+    "calendar": "gregorian",
     # Reminders
     "remind_blocks": True,
     "remind_lead_min": 0,  # minutes before a block starts

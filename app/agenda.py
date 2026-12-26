@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import dates
+from app import clock, dates
 from app.models import Day, Event, Task
 from app.planner import PlannerError, clean_title, ensure_day
 
@@ -176,7 +176,7 @@ def agenda(db: Session, start: date, end: date, today: date) -> list[DayPlans]:
 
     def group(d: date) -> DayPlans:
         if d not in days:
-            days[d] = DayPlans(d, day_relative(d, today), dates.jalali_label(d))
+            days[d] = DayPlans(d, day_relative(d, today), clock.label(d))
         return days[d]
 
     for event in between(db, start, end):
@@ -207,7 +207,7 @@ def date_options(today: date, selected: date | None = None, days: int = DATE_CHO
     for d in picked:
         rel = day_relative(d, today)
         weekday = dates.WEEKDAYS[d.weekday()]
-        short = dates.jalali_short(d)
+        short = clock.short(d)
         label = f"{rel}، {short}" if rel == weekday else f"{rel}، {weekday} {short}"
         out.append((d.isoformat(), label))
     return out

@@ -1,4 +1,4 @@
-"""Numbers for the Progress page: a week, a Jalali month or a Jalali year."""
+"""Numbers for the Progress page: a week, a month or a year (in the active calendar)."""
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -7,8 +7,9 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import practice
+from app import clock, practice
 from app.dates import (
+    GREGORIAN_MONTHS,
     JALALI_MONTHS,
     WEEKDAY_LETTERS,
     fa_digits,
@@ -56,6 +57,7 @@ class Period:
 
 
 def make_period(kind: str, offset: int, today: date) -> Period:
+    """A week, a month or a year around today. Months and years follow the active calendar."""
     if kind == "week":
         start = week_start(today) + timedelta(days=7 * offset)
         end = start + timedelta(days=6)
@@ -63,36 +65,60 @@ def make_period(kind: str, offset: int, today: date) -> Period:
             Bucket(WEEKDAY_LETTERS[d.weekday()], d, d, is_today=d == today)
             for d in (start + timedelta(days=i) for i in range(7))
         ]
-        jalali_range = fa_digits(f"{jalali_short(start)} تا {jalali_short(end)}")
-        gregorian_range = f"{gregorian_short(start)} تا {gregorian_short(end)}"
+        main_range = f"{clock.short(start)} تا {clock.short(end)}"
+        other_range = f"{_other_short(start)} تا {_other_short(end)}"
         relative = {0: "این هفته", -1: "هفته‌ی پیش"}.get(offset)
-        title = relative or jalali_range
-        subtitles = [jalali_range, gregorian_range] if relative else [gregorian_range]
+        title = relative or main_range
+        subtitles = [main_range, other_range] if relative else [other_range]
     elif kind == "month":
-        j = jalali(today)
-        month_index = j.year * 12 + (j.month - 1) + offset
-        year, month = divmod(month_index, 12)
-        month += 1
-        start, end = jalali_month_range(year, month)
+        start, end, title = _month(today, offset)
         buckets = []
         d = start
         while d <= end:
-            buckets.append(Bucket(fa_digits(jalali(d).day), d, d, is_today=d == today))
+            buckets.append(Bucket(clock.day_number(d), d, d, is_today=d == today))
             d += timedelta(days=1)
-        title = fa_digits(f"{JALALI_MONTHS[month - 1]} {year}")
-        subtitles = [f"{gregorian_short(start)} تا {gregorian_short(end)}"]
+        subtitles = [f"{_other_short(start)} تا {_other_short(end)}"]
     else:
-        year = jalali(today).year + offset
-        start, end = jalali_year_range(year)
-        buckets = []
-        for m in range(1, 13):
-            m_start, m_end = jalali_month_range(year, m)
-            buckets.append(
-                Bucket(JALALI_MONTHS[m - 1][:3], m_start, m_end, is_today=m_start <= today <= m_end)
-            )
-        title = fa_digits(f"سال {year}")
-        subtitles = [fa_digits(f"{start.year} تا {end.year}")]
-    return Period(kind, offset, start, end, fa_digits(title), subtitles, buckets)
+        if clock.is_jalali():
+            year = jalali(today).year + offset
+            start, end = jalali_year_range(year)
+            months = [(JALALI_MONTHS[m - 1][:3], *jalali_month_range(year, m)) for m in range(1, 13)]
+            other = (start.year, end.year)
+        else:
+            year = today.year + offset
+            start, end = date(year, 1, 1), date(year, 12, 31)
+            months = [(GREGORIAN_MONTHS_SHORT[m - 1], *_gregorian_month(year, m)) for m in range(1, 13)]
+            other = (jalali(start).year, jalali(end).year)
+        buckets = [Bucket(name, m_start, m_end, is_today=m_start <= today <= m_end) for name, m_start, m_end in months]
+        title = f"سال {year}"
+        subtitles = [f"{other[0]} تا {other[1]}"]
+    return Period(kind, offset, start, end, fa_digits(title), [fa_digits(x) for x in subtitles], buckets)
+
+
+GREGORIAN_MONTHS_SHORT = ["ژان", "فور", "مار", "آور", "مه", "ژوئن", "ژوئیه", "اوت", "سپت", "اکت", "نوا", "دسا"]
+
+
+def _other_short(d: date) -> str:
+    """Day and month in the calendar that is not the active one."""
+    return gregorian_short(d) if clock.is_jalali() else jalali_short(d)
+
+
+def _gregorian_month(year: int, month: int) -> tuple[date, date]:
+    first = date(year, month, 1)
+    nxt = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    return first, nxt - timedelta(days=1)
+
+
+def _month(today: date, offset: int) -> tuple[date, date, str]:
+    """First day, last day and name of the month `offset` months from today's."""
+    if clock.is_jalali():
+        j = jalali(today)
+        year, month = divmod(j.year * 12 + (j.month - 1) + offset, 12)
+        start, end = jalali_month_range(year, month + 1)
+        return start, end, f"{JALALI_MONTHS[month]} {year}"
+    year, month = divmod(today.year * 12 + (today.month - 1) + offset, 12)
+    start, end = _gregorian_month(year, month + 1)
+    return start, end, f"{GREGORIAN_MONTHS[month]} {year}"
 
 
 @dataclass
