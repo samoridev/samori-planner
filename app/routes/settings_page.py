@@ -171,9 +171,8 @@ async def add_template_block(request: Request, db: Session = Depends(get_db)):
         return _section(request, db, "template", error=str(exc))
     except ValueError:
         return _section(request, db, "template", error="ساعت نامعتبر است.")
-    db.add(TemplateBlock(title=title, kind=kind, start_time=start, end_time=end, weekdays=mask))
-    db.commit()
-    return _section(request, db, "template", note="اضافه شد.")
+    planner.add_template_block(db, title, kind, start, end, mask, from_date=clock.today())
+    return _section(request, db, "template", note="اضافه شد. از امروز در روزهای انتخاب‌شده می‌آید.")
 
 
 @router.post("/app/settings/template/{block_id}")

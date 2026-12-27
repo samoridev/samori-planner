@@ -120,6 +120,46 @@ def _copy_template(db: Session, day: Day, work: bool = True, free: bool = True) 
             )
 
 
+def apply_template_block(db: Session, tb: TemplateBlock, from_date: date, also: Day | None = None) -> int:
+    """Put a new template block on days that were already built, from `from_date` on.
+
+    Days are built once, on first view, so without this a block added today would only show
+    up on days nobody has opened yet. `also` is one more day to include (the day the block
+    was added from, even if it is in the past). Rest days get only blocks that are not work,
+    the same rule as `ensure_day`. A day that already has the same title at the same start
+    time is left alone. Returns how many days got the block. The caller commits.
+    """
+    days = list(db.scalars(select(Day).where(Day.date >= from_date)))
+    if also is not None and all(day.date != also.date for day in days):
+        days.append(also)
+    count = 0
+    for day in days:
+        if not tb.runs_on(day.date) or (day.is_rest and tb.kind in WORK_KINDS):
+            continue
+        if any(b.title == tb.title and b.start_time == tb.start_time for b in day.blocks):
+            continue
+        day.blocks.append(Block(title=tb.title, kind=tb.kind, start_time=tb.start_time, end_time=tb.end_time))
+        count += 1
+    return count
+
+
+def add_template_block(
+    db: Session, title: str, kind: str, start: time, end: time, mask: int,
+    from_date: date, also: Day | None = None,
+) -> TemplateBlock:
+    """Add a block that repeats on the weekdays in `mask`, starting with the days already built."""
+    check_times(start, end)
+    if not mask & 127:
+        raise PlannerError("حداقل یک روز را انتخاب کن.")
+    tb = TemplateBlock(
+        title=clean_title(title), kind=clean_kind(kind), start_time=start, end_time=end, weekdays=mask & 127
+    )
+    db.add(tb)
+    apply_template_block(db, tb, from_date, also)
+    db.commit()
+    return tb
+
+
 def set_rest(db: Session, day: Day, rest: bool) -> None:
     day.is_rest = rest
     if not rest and not any(b.kind in WORK_KINDS for b in day.blocks):

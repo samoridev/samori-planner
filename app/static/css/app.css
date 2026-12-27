@@ -373,6 +373,8 @@ input[type="time"].input::-webkit-calendar-picker-indicator { margin: 0; opacity
 .chip-check input:checked + span { background: var(--accent); color: var(--on-accent); }
 .chip-check input:focus-visible + span { outline: 2px solid var(--accent-2); }
 .day-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Weekday chips for a repeating block show only once "repeat" is on (browsers without :has show them always). */
+.form-grid:has(input[name="repeat"]:not(:checked)) .repeat-days { display: none; }
 
 /* Folding sections */
 details > summary { list-style: none; cursor: pointer; }

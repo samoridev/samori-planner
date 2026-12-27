@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 from sqlalchemy import select
 
 from app import planner
-from app.models import DONE, Block, Day, Routine, RoutineCheck, Task
+from app.models import DONE, Block, Day, Routine, RoutineCheck, Task, TemplateBlock
 from tests.conftest import HX
 
 MONDAY = "2030-01-07"
@@ -104,6 +104,59 @@ def test_add_and_delete_block(auth, db):
     auth.post(f"/app/blocks/{day.blocks[0].id}/delete", headers=HX)
     db.refresh(day)
     assert len(day.blocks) == 4
+
+
+SAT_MON_WED = ["5", "0", "2"]
+
+
+def _titles(db, d: date) -> list[str]:
+    day = db.get(Day, d)
+    db.refresh(day)
+    return [b.title for b in day.blocks]
+
+
+def test_add_block_that_repeats_on_chosen_weekdays(auth, db):
+    # Monday and the next Tuesday are open already; Wednesday is not built yet.
+    auth.get(f"/app/day/{MONDAY}")
+    auth.get("/app/day/2030-01-08")
+    auth.post(f"/app/day/{MONDAY}/blocks", data={"title": "ورزش", "kind": "health", "start": "20:00", "end": "20:30",
+                                                  "repeat": "1", "days": SAT_MON_WED})
+    tb = db.scalars(select(TemplateBlock).where(TemplateBlock.title == "ورزش")).one()
+    assert planner.mask_days(tb.weekdays) == [0, 2, 5] and tb.kind == "health"
+    assert _titles(db, date(2030, 1, 7)).count("ورزش") == 1  # the open Monday got it once
+    assert "ورزش" not in _titles(db, date(2030, 1, 8))  # Tuesday is not a chosen day
+    assert "ورزش" in auth.get("/app/day/2030-01-09").text  # Wednesday, built later
+    # Saturday is the rest day: the workout still comes, the work blocks do not.
+    sat = auth.get(f"/app/day/{SATURDAY}")
+    assert "روز استراحت" in sat.text and "ورزش" in sat.text
+    assert _titles(db, date(2030, 1, 5)) == ["ورزش"]
+
+
+def test_repeat_without_days_adds_only_this_day(auth, db):
+    auth.get(f"/app/day/{MONDAY}")
+    auth.post(f"/app/day/{MONDAY}/blocks", data={"title": "ورزش", "kind": "health", "start": "20:00", "end": "20:30",
+                                                  "repeat": "1"})
+    assert db.scalars(select(TemplateBlock).where(TemplateBlock.title == "ورزش")).first() is None
+    assert "ورزش" in _titles(db, date(2030, 1, 7))
+
+
+def test_repeating_work_block_skips_days_already_resting(db):
+    sat = planner.ensure_day(db, date(2030, 1, 5))
+    planner.add_template_block(db, "پروژه", "portfolio", time(8), time(9), planner.weekdays_mask([5, 0]),
+                               from_date=date(2030, 1, 1))
+    assert sat.is_rest and sat.blocks == []
+    # A day from before `from_date` is left alone.
+    planner.ensure_day(db, date(2029, 12, 31))
+    planner.add_template_block(db, "ورزش", "health", time(7), time(8), 127, from_date=date(2030, 1, 1))
+    assert "ورزش" not in [b.title for b in db.get(Day, date(2029, 12, 31)).blocks]
+    assert [b.title for b in sat.blocks] == ["ورزش"]
+
+
+def test_repeating_block_page_has_weekday_chips(auth):
+    page = auth.get(f"/app/day/{MONDAY}")
+    assert 'name="repeat"' in page.text and "روزهای تکرار" in page.text
+    # The day being viewed (Monday = 0) is chosen by default.
+    assert 'name="days" value="0" checked' in page.text
 
 
 def test_tasks_add_toggle_star_move_delete(auth, db):

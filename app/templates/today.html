@@ -79,6 +79,10 @@
         <input class="input" type="time" name="end" value="11:00" required></label>
       <label class="field wide"><span class="field-label">نوع</span>
         <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="row wide"><span class="row-text"><strong>تکرار هر هفته</strong><small>مثلاً ورزش شنبه، دوشنبه و چهارشنبه</small></span><input type="checkbox" class="switch" name="repeat" value="1" aria-label="تکرار هر هفته"></label>
+      <div class="field wide repeat-days"><span class="field-label">روزهای تکرار</span>
+        <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd == d.weekday() %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div>
+        <span class="muted small">از امروز به بعد در این روزها می‌آید. ویرایش و حذفش در تنظیمات، بخش الگوی روز.</span></div>
       <button class="btn primary wide" type="submit">افزودن</button>
     </form>
   </details>

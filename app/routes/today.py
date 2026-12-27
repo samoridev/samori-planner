@@ -137,12 +137,20 @@ def add_block(
     kind: str = Form("other"),
     start: str = Form(...),
     end: str = Form(...),
+    repeat: str = Form(""),
+    days: list[int] = Form([]),
     db: Session = Depends(get_db),
 ):
+    """Add a block to this day, or with "repeat" on, to every week on the chosen weekdays."""
     d = parse_day(value)
     day = planner.ensure_day(db, d)
+    mask = planner.weekdays_mask(days) if repeat else 0
     try:
-        planner.add_block(db, day, title, kind, dates.parse_hhmm(start), dates.parse_hhmm(end))
+        start_t, end_t = dates.parse_hhmm(start), dates.parse_hhmm(end)
+        if mask:
+            planner.add_template_block(db, title, kind, start_t, end_t, mask, from_date=today(), also=day)
+        else:
+            planner.add_block(db, day, title, kind, start_t, end_t)
     except (planner.PlannerError, ValueError):
         pass  # the form's own validation stops this; nothing to save
     return back(day_url(d))
