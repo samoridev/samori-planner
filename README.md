@@ -39,7 +39,8 @@ my own server at `samori.tech/app` for near-zero monthly cost.
   on chosen weekdays, each with an optional reminder.
 - **Reminders.** Server-sent Web Push to the locked iPhone: block starts (with lead time),
   routines, a morning summary, an evening check-in and a Sunday weekly review. An optional
-  copy goes to Telegram. The app icon badge shows what is left today.
+  copy goes to Telegram. The app icon badge counts the notifications since the app
+  was last opened, and opening the app clears it (and the notifications on the lock screen).
 - **Python practice.** A learning path in levels and topics. Each topic has a short lesson
   and three exercise types: *predict the output*, *Parsons* (put lines in order, with a
   distractor) and *write code*, checked by hidden tests. Hints, then the solution after two

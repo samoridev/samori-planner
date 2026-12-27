@@ -170,6 +170,8 @@ class PushSubscription(Base):
     auth: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[dt.datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_ok_at: Mapped[dt.datetime | None] = mapped_column(UTCDateTime)
+    # Notifications this phone got since the app was last opened on it: the icon badge.
+    unseen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class JobRun(Base):

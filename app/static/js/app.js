@@ -23,12 +23,36 @@ if ("serviceWorker" in navigator) {
 const install = document.getElementById("install-card");
 if (install && isIOS && !isStandalone) install.hidden = false;
 
-// The number on the app icon: blocks and tasks still open today.
-function updateBadge() {
-  const value = document.body.dataset.badge;
-  if (value === undefined || !("setAppBadge" in navigator)) return;
-  const n = Number(value);
-  (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+// The number on the app icon counts the notifications that came since the app was last
+// opened (see app/push.py). Opening the app clears it, on the server too, so the next
+// notification starts again from one. The notifications on the lock screen go as well.
+async function markSeen({ closeNotifications = true } = {}) {
+  if ("clearAppBadge" in navigator) navigator.clearAppBadge().catch(() => {});
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (closeNotifications && reg.getNotifications) {
+      (await reg.getNotifications()).forEach((n) => n.close());
+    }
+    const sub = reg.pushManager && (await reg.pushManager.getSubscription());
+    if (!sub) return;
+    await fetch("/app/push/seen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+      credentials: "same-origin",
+    });
+  } catch {
+    // Offline or not logged in: the badge is cleared on this phone anyway.
+  }
+}
+
+// A notification arrived while the app is open: it is seen already, so no badge.
+// Its banner stays, so it is not closed here.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "pushed") markSeen({ closeNotifications: false });
+  });
 }
 
 // Minutes since midnight on the app's clock (New York or Tehran, from Settings),
@@ -66,16 +90,20 @@ function tick() {
   });
 }
 
-updateBadge();
+markSeen();
 tick();
 setInterval(tick, 30000);
 
-// Coming back to the app after a while: reload so "now" and the badge are right.
+// Coming back to the app: the badge is cleared, and after a while the page reloads
+// so "now" is right.
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && !document.querySelector("textarea:focus")) {
+    return;
+  }
+  markSeen();
+  if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && !document.querySelector("textarea:focus")) {
     if (!document.getElementById("editor")) location.reload();
   }
 });
@@ -88,14 +116,6 @@ document.addEventListener("htmx:afterSwap", (event) => {
     const fresh = document.getElementById(target.id);
     const field = fresh && fresh.querySelector(".task-add input[name=title]");
     if (field && event.detail.requestConfig && event.detail.requestConfig.path.endsWith("/tasks")) field.focus();
-  }
-  // Recount open items for the badge after any change on the Today page.
-  if (document.body.dataset.badge !== undefined) {
-    const open =
-      document.querySelectorAll(".block.s-planned, .block.s-active").length +
-      document.querySelectorAll(".task:not(.done)").length;
-    document.body.dataset.badge = String(open);
-    updateBadge();
   }
 });
 

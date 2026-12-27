@@ -25,10 +25,18 @@ self.addEventListener("push", (event) => {
     data: { url: n.navigate || "/app/" },
   });
 
-  const badge =
-    "app_badge" in n && "setAppBadge" in self.navigator
-      ? self.navigator.setAppBadge(Number(n.app_badge)).catch(() => {})
-      : Promise.resolve();
+  // The badge counts notifications since the app was last opened (see app/push.py).
+  // If the app is on screen right now, this one is seen already: the page clears the count.
+  const badge = (async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = windows.filter((c) => c.url.startsWith(self.registration.scope) && c.visibilityState === "visible");
+    if (open.length) {
+      open.forEach((c) => c.postMessage({ type: "pushed" }));
+      if ("clearAppBadge" in self.navigator) await self.navigator.clearAppBadge().catch(() => {});
+    } else if ("app_badge" in n && "setAppBadge" in self.navigator) {
+      await self.navigator.setAppBadge(Number(n.app_badge)).catch(() => {});
+    }
+  })();
 
   event.waitUntil(Promise.all([shown, badge]));
 });

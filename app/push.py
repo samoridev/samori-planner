@@ -3,6 +3,9 @@
 Payloads use the Declarative Web Push format, so iOS 18.4+ can show them
 even when the service worker is not running. Other browsers read the same JSON
 in the service worker (see static/sw.js).
+
+The number on the app icon counts the notifications a phone got since the app was
+last opened on it, like a messaging app. Opening the app clears it (mark_seen).
 """
 
 import json
@@ -59,23 +62,33 @@ def build_payload(title: str, body: str, path: str = "/app/", badge: int | None 
     return json.dumps({"web_push": 8030, "notification": notification}, ensure_ascii=False)
 
 
-def send_to_all(
-    db: Session, title: str, body: str, path: str = "/app/", badge: int | None = None
-) -> int:
+def mark_seen(db: Session, endpoint: str) -> bool:
+    """The app was opened on this phone: its badge starts again from zero."""
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == endpoint))
+    if sub is None:
+        return False
+    if sub.unseen:
+        sub.unseen = 0
+        db.commit()
+    return True
+
+
+def send_to_all(db: Session, title: str, body: str, path: str = "/app/") -> int:
     """Send one notification to every saved subscription. Returns how many were sent.
 
+    Each phone's badge goes up by one, and only when its notification was accepted.
     Blocking (it makes HTTP calls), so call it from a thread, not directly in async code.
     """
     settings = config.settings
     if not settings.vapid_private_key:
         return 0
-    payload = build_payload(title, body, path, badge)
     sent = 0
     for sub in db.scalars(select(PushSubscription)).all():
+        unseen = (sub.unseen or 0) + 1
         try:
             webpush(
                 subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
-                data=payload,
+                data=build_payload(title, body, path, unseen),
                 vapid_private_key=settings.vapid_private_key,
                 vapid_claims={"sub": settings.vapid_subject},
                 ttl=60 * 60,
@@ -83,6 +96,7 @@ def send_to_all(
                 timeout=10,
             )
             sub.last_ok_at = utcnow()
+            sub.unseen = unseen
             sent += 1
         except WebPushException as exc:
             status = exc.response.status_code if exc.response is not None else None

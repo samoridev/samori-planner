@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ relative }}{% endblock %}
-{% block body_attrs %}{% if is_today and summary %} data-badge="{{ (summary.total - summary.done - summary.skipped) + (summary.tasks_total - summary.tasks_done) }}"{% endif %}{% endblock %}
+
 {% block topbar_end %}
   {% if not is_today %}<a class="pill-link" href="/app/">برگشت به امروز</a>{% endif %}
 {% endblock %}

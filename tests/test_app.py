@@ -101,6 +101,7 @@ SUB = {"endpoint": "https://web.push.apple.com/abc", "keys": {"p256dh": "key", "
 def test_push_endpoints_need_login(client):
     assert client.post("/app/push/subscribe", json=SUB).status_code == 401
     assert client.post("/app/push/test", json={}).status_code == 401
+    assert client.post("/app/push/seen", json={"endpoint": SUB["endpoint"]}).status_code == 401
 
 
 def test_push_subscribe_saves_once(auth, db):
@@ -124,6 +125,44 @@ def test_payload_is_declarative_web_push(settings):
     assert payload["notification"]["title"] == "عنوان"
     assert payload["notification"]["navigate"] == "https://samori.tech/app/"
     assert payload["notification"]["app_badge"] == "3"
+
+
+def test_badge_counts_notifications_until_the_app_is_opened(auth, db, settings, monkeypatch):
+    from dataclasses import replace
+
+    from pywebpush import WebPushException
+
+    from app import config
+
+    monkeypatch.setattr(config, "settings", replace(settings, vapid_private_key="key"))
+    badges, fail = [], {"now": False}
+
+    def fake_webpush(data, **_):
+        if fail["now"]:
+            raise WebPushException("down", response=None)
+        badges.append(json.loads(data)["notification"]["app_badge"])
+
+    monkeypatch.setattr(push, "webpush", fake_webpush)
+    auth.post("/app/push/subscribe", json=SUB)
+
+    assert push.send_to_all(db, "یک", "") == 1
+    assert push.send_to_all(db, "دو", "") == 1
+    fail["now"] = True
+    assert push.send_to_all(db, "نرسید", "") == 0  # a notification that never arrived is not counted
+    fail["now"] = False
+    assert push.send_to_all(db, "سه", "") == 1
+    assert badges == ["1", "2", "3"]
+
+    assert auth.post("/app/push/seen", json={"endpoint": SUB["endpoint"]}).json() == {"cleared": True}
+    push.send_to_all(db, "بعد از باز کردن اپ", "")
+    assert badges[-1] == "1"
+
+
+def test_push_seen_for_an_unknown_phone(auth):
+    assert auth.post("/app/push/seen", json={"endpoint": "https://web.push.apple.com/other"}).json() == {
+        "cleared": False
+    }
+    assert auth.post("/app/push/seen", json={"endpoint": "http://evil.example/x"}).status_code == 422
 
 
 def test_stage1_subscription_file_is_imported(settings):

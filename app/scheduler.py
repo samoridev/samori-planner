@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from app import agenda, backup, clock, planner, prefs, push, telegram
 from app.dates import duration_fa, fa_digits, parse_hhmm, time_fa
 from app.db import SessionLocal, utcnow
-from app.models import ACTIVE, DONE, PLANNED, JobRun
+from app.models import DONE, PLANNED, JobRun
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 30
@@ -44,16 +44,6 @@ def _in_window(now: datetime, at: datetime) -> bool:
 
 def _has_run(db: Session, key: str) -> bool:
     return db.get(JobRun, key) is not None
-
-
-def remaining_today(db: Session, today: date) -> int:
-    """Number for the app icon badge: blocks and tasks still open today."""
-    day = planner.get_day(db, today)
-    if day is None:
-        return 0
-    blocks = sum(b.status in (PLANNED, ACTIVE) for b in planner.shown_blocks(day))
-    tasks = sum(not t.done for t in day.tasks)
-    return blocks + tasks
 
 
 def collect_due(db: Session, now: datetime) -> list[Reminder]:
@@ -150,10 +140,10 @@ def _evening_text(day) -> str:
     return fa_digits(f"{done} از {total} بلوک انجام شد. چه چیزی را امروز تمام کردی؟")
 
 
-def deliver(db: Session, title: str, body: str, path: str = "/app/", badge: int | None = None) -> dict:
+def deliver(db: Session, title: str, body: str, path: str = "/app/") -> dict:
     """Send through every channel that is on. Returns what happened, for logs and tests."""
     p = prefs.get_all(db)
-    result = {"push": push.send_to_all(db, title, body, path, badge), "telegram": False}
+    result = {"push": push.send_to_all(db, title, body, path), "telegram": False}
     if p["telegram_copy"] and prefs.telegram_ready(p):
         try:
             telegram.send_message(p["telegram_token"], p["telegram_chat"], f"{title}\n{body}")
@@ -199,11 +189,9 @@ def run_once(now: datetime | None = None) -> list[str]:
         due = collect_due(db, now)
         for reminder in due:
             _remember(db, reminder.key)  # first, so a crash never causes a repeat
-        if due:
-            badge = remaining_today(db, now.date())
-            for reminder in due:
-                deliver(db, reminder.title, reminder.body, reminder.path, badge)
-                ran.append(reminder.key)
+        for reminder in due:
+            deliver(db, reminder.title, reminder.body, reminder.path)
+            ran.append(reminder.key)
 
         p = prefs.get_all(db)
         backup_key = f"backup:{now.date()}"

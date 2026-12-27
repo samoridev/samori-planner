@@ -22,7 +22,7 @@ def keys(reminders):
 
 def test_block_reminder_at_start_time_once(db, settings, monkeypatch):
     sent = []
-    monkeypatch.setattr(scheduler, "deliver", lambda db, title, body, path="/app/", badge=None: sent.append(title))
+    monkeypatch.setattr(scheduler, "deliver", lambda db, title, body, path="/app/": sent.append(title))
     prefs.set_many(db, {"morning_on": False, "evening_on": False, "backup_on": False})
     db.query(Routine).delete()
     db.commit()

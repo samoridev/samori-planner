@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from app import config, push, scheduler
 from app.auth import require_api_login, verify_password
 from app.db import SessionLocal, get_db
-from app.web import BASE_DIR, render, today
+from app.web import BASE_DIR, render
 
 router = APIRouter()
 STATIC_DIR = BASE_DIR / "static"
@@ -75,6 +75,10 @@ class PushSubscriptionIn(BaseModel):
     keys: PushKeys
 
 
+class PushSeenIn(BaseModel):
+    endpoint: str = Field(pattern=r"^https://", max_length=2000)
+
+
 class TestPushRequest(BaseModel):
     delay_seconds: int = Field(default=10, ge=0, le=120)
 
@@ -85,10 +89,15 @@ def push_subscribe(sub: PushSubscriptionIn, db: Session = Depends(get_db)):
     return {"saved": True}
 
 
+@router.post("/app/push/seen", dependencies=[Depends(require_api_login)])
+def push_seen(body: PushSeenIn, db: Session = Depends(get_db)):
+    """The app was opened on this phone: clear its badge count."""
+    return {"cleared": push.mark_seen(db, body.endpoint)}
+
+
 def _send_test() -> None:
     with SessionLocal() as db:
-        badge = scheduler.remaining_today(db, today())
-        scheduler.deliver(db, "اعلان آزمایشی", "اعلان‌ها درست کار می‌کنند.", "/app/", badge)
+        scheduler.deliver(db, "اعلان آزمایشی", "اعلان‌ها درست کار می‌کنند.", "/app/")
 
 
 async def _send_test_later(delay: int) -> None:
