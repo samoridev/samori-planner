@@ -76,33 +76,14 @@ function minutesNow(now) {
   return (Number(parts.hour) % 24) * 60 + Number(parts.minute);
 }
 
-// ---------- Reloading without losing anything ----------
-
-// Something typed (or ticked) in a form that is not saved yet.
-function hasUnsaved() {
-  if (document.getElementById("editor")) return true; // my code in an exercise
-  return [...document.querySelectorAll("input, textarea, select")].some((el) => {
-    if (el.type === "hidden") return false;
-    if (el.type === "checkbox" || el.type === "radio") return el.checked !== el.defaultChecked;
-    if (el.tagName === "SELECT") {
-      const set = [...el.options].findIndex((o) => o.defaultSelected);
-      return el.selectedIndex !== Math.max(set, 0);
-    }
-    return el.value !== el.defaultValue;
-  });
-}
-
-// A block started or ended while the page was open: load the page again so "now" is right.
+// A block started or ended while the page was open: get the page again so "now" is right.
 // At most once in two minutes, in case the phone's clock and the server's do not agree.
+let fast = null; // fast.js, once it is there
+let renewedAt = 0;
 function refreshNow() {
-  if (document.hidden || hasUnsaved() || document.querySelector("details.task-menu[open], .voice.on")) return;
-  try {
-    if (Date.now() - Number(sessionStorage.getItem("refreshed") || 0) < 120000) return;
-    sessionStorage.setItem("refreshed", String(Date.now()));
-  } catch {
-    return;
-  }
-  location.reload();
+  if (!fast || document.hidden || Date.now() - renewedAt < 120000) return;
+  renewedAt = Date.now();
+  fast.renew({ now: true });
 }
 
 // "45 minutes left" and "1 hour since start" texts, refreshed every 30 seconds.
@@ -130,17 +111,12 @@ markSeen();
 tick();
 setInterval(tick, 30000);
 
-// Coming back to the app: the badge is cleared, and after a while the page reloads
-// so "now" is right.
-let hiddenAt = 0;
+// Coming back to the app: the badge is cleared and the times are right again. fast.js gets
+// the newest version of the page.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    hiddenAt = Date.now();
-    return;
-  }
+  if (document.hidden) return;
   markSeen();
-  if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && !hasUnsaved()) location.reload();
-  else tick();
+  tick();
 });
 
 // ---------- Messages ----------
@@ -219,3 +195,10 @@ document.addEventListener("click", (event) => {
     if (!menu.contains(event.target)) menu.open = false;
   });
 });
+
+// Pages from the phone, and changes shown at the tap. Asked for with this file's version, so the
+// two always fit together (base.html fetches it ahead); last, so everything above is in place.
+import("./fast.js" + new URL(import.meta.url).search).then((module) => {
+  fast = module;
+  fast.afterRenewal(tick);
+}, console.error);

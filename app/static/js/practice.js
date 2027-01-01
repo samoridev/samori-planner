@@ -29,6 +29,7 @@ async function record(passed, code = "") {
     });
     if (res.status === 401) location.href = "/app/login";
     else if (!res.ok) throw new Error("HTTP " + res.status);
+    document.dispatchEvent(new Event("changed")); // the pages kept on the phone are out of date (fast.js)
   } catch (err) {
     console.error(err);
     document.dispatchEvent(new CustomEvent("toast", { detail: "نتیجه ذخیره نشد. اینترنت را بررسی کن و دوباره «بررسی» را بزن." }));

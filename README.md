@@ -130,7 +130,8 @@ scripts/          check_content, restore_backup, make_password_hash, make_vapid_
 evals/            fixed learner submissions + a runner that scores each model's feedback
 tests/            pytest: routes, planner, plans, journal, assistant, voice, practice, progress,
                   settings, scheduler, backup, AI, evals; test_robustness.py holds the faults
-                  found in the review of January 2027, one test each; test_look.py the designs
+                  found in the review of January 2027, one test each; test_look.py the designs,
+                  test_speed.py the copies on the phone
 ```
 
 ### Decisions
@@ -178,10 +179,18 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
 - **Honest numbers.** A block left running overnight is closed at its planned end, work blocks
   on a day turned into a rest day leave the statistics, and a block done ahead of its day counts
   on both sides of the percentage.
+- **No tap waits for the internet.** The server builds a page in about 20 ms, but the way there
+  and back can take half a second, and a new connection two. So the service worker (`sw.js`)
+  keeps my pages on the phone and fetches the ones behind the tabs ahead; `js/fast.js` renews the
+  page on screen in place (only the parts that differ, never while something is half typed) and
+  shows a tick or a new task at the tap, taking it back if it was not saved. Every change throws
+  all copies away, a copy lives until midnight at most, and logging out removes them. To check
+  it by hand: put a delay of 0.45 s before every request and use two browsers on one account.
 - **Nothing typed is lost.** A mistake in a form comes back with what was typed and the reason.
-  With no internet a form stays where it is, and a page that cannot load shows a small
-  "no internet" page (the only thing the service worker keeps). Deleting takes a second tap.
-- **Caching.** Pages are `private, no-cache`; files with a version in their address are kept
+  With no internet a form stays where it is, a page that is on the phone opens with a note, and
+  any other shows a small "no internet" page. Deleting takes a second tap.
+- **Caching.** Pages are `private, no-cache`, so neither Cloudflare nor the browser keeps them
+  (the service worker's own copies are the exception, on the phone only); files with a version in their address are kept
   for a year, so Cloudflare and the phone never mix two versions.
 
 ### AI, with the cost under control

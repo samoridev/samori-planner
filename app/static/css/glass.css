@@ -45,8 +45,8 @@ body { background: transparent; }
 body::before { background: linear-gradient(var(--zenith) 58%, color-mix(in srgb, var(--zenith) 45%, #fff)); }
 
 /* Between two pages the picture must not blink: a plain cross-fade, both halves the same length. */
-::view-transition-old(root) { animation: fade-out .18s linear both; }
-::view-transition-new(root) { animation: fade-in .18s linear both; }
+::view-transition-old(root) { animation: fade-out .12s linear both; }
+::view-transition-new(root) { animation: fade-in .12s linear both; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 

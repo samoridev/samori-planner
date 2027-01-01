@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
+from datetime import datetime, time, timedelta
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -66,6 +67,12 @@ def cache_rule(request: Request) -> str:
     return "public, max-age=3600"
 
 
+def good_until() -> str:
+    """Midnight on the app's clock, in milliseconds: how long the phone may show its copy of a page (sw.js)."""
+    tomorrow = datetime.combine(clock.today() + timedelta(days=1), time.min, tzinfo=clock.tz())
+    return str(int(tomorrow.timestamp() * 1000))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = config.settings
@@ -104,6 +111,8 @@ async def security(request: Request, call_next):
         response.headers.setdefault(name, value)
     if response.status_code < 400:
         response.headers.setdefault("Cache-Control", cache_rule(request))
+    if response.status_code == 200 and response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["X-Good-Until"] = good_until()
     return response
 
 
