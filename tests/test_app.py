@@ -92,7 +92,7 @@ def test_pwa_files(client):
     assert data["scope"] == "/app/" and data["start_url"] == "/app/"
     sw = client.get("/app/sw.js")
     assert sw.status_code == 200
-    assert sw.headers["cache-control"] == "no-cache"
+    assert sw.headers["cache-control"] == "private, no-cache"
 
 
 SUB = {"endpoint": "https://web.push.apple.com/abc", "keys": {"p256dh": "key", "auth": "secret"}}

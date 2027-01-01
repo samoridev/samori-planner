@@ -6,7 +6,7 @@
 
 // It also keeps one small page on the phone for when there is no internet. Nothing else is
 // kept: the pages hold my own data and always come from the server.
-// __VERSION__ is filled in by the server (app/routes/system.py).
+// The version is filled in by the server (app/routes/system.py).
 
 const SHELL = "samori-__VERSION__";
 const OFFLINE = "/app/offline";

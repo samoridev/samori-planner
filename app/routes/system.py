@@ -84,7 +84,7 @@ def manifest():
 def service_worker():
     # The version inside makes the phone fetch the no-internet page again after every update.
     code = (STATIC_DIR / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", config.settings.version)
-    return Response(code, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+    return Response(code, media_type="text/javascript", headers={"Cache-Control": "private, no-cache"})
 
 
 @router.get("/app/offline", include_in_schema=False)
