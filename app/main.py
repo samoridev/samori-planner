@@ -10,7 +10,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import clock, config, db, planner, push, scheduler
+from app import clock, config, db, look, planner, push, scheduler
 from app.routes import assistant, journal, plans, practice, progress, review, settings_page, system, today
 from app.web import BASE_DIR
 
@@ -49,6 +49,23 @@ if config.settings.cookie_secure:  # production: HTTPS only, same rule as the ma
     SECURITY_HEADERS["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
 
+
+
+def cache_rule(request: Request) -> str:
+    """Files with a version in their address (or a name that never changes) may be kept; pages may not.
+
+    Pages hold my own data, so neither Cloudflare nor the browser may keep a copy.
+    """
+    path = request.url.path
+    if not path.startswith("/app/static/"):
+        return "private, no-cache"
+    if config.settings.version == "dev":
+        return "no-cache"
+    if "v" in request.query_params or path.startswith(("/app/static/fonts/", "/app/static/icons/")):
+        return "public, max-age=31536000, immutable"
+    return "public, max-age=3600"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = config.settings
@@ -59,6 +76,8 @@ async def lifespan(app: FastAPI):
         planner.seed_defaults(session)
         push.import_legacy_file(session, settings.data_dir)
         clock.load(session)  # Gregorian on New York time, or Jalali on Tehran time
+        look.load(session)  # light, dark, or as the phone is
+    system.wrong_logins.clear()
     task = asyncio.create_task(scheduler.loop()) if settings.scheduler_enabled else None
     yield
     if task:
@@ -83,6 +102,8 @@ async def security(request: Request, call_next):
     response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
+    if response.status_code < 400:
+        response.headers.setdefault("Cache-Control", cache_rule(request))
     return response
 
 

@@ -6,7 +6,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import prefs
+from app import clock, prefs
 from app.db import utcnow
 from app.models import (
     ACTIVE,
@@ -174,6 +174,11 @@ def shown_blocks(day: Day) -> list[Block]:
     return [b for b in day.blocks if b.kind not in WORK_KINDS]
 
 
+def is_hidden(block: Block, rest: bool) -> bool:
+    """A work block on a day that became a rest day: it is off the page, so it is off the numbers too."""
+    return rest and block.kind in WORK_KINDS and block.status != DONE
+
+
 # ---------- Blocks ----------
 
 
@@ -218,6 +223,25 @@ def block_action(db: Session, block: Block, action: str) -> None:
     db.commit()
 
 
+def close_forgotten(db: Session, now: datetime) -> int:
+    """Finish blocks still running from an earlier day, so a forgotten one does not count hours all night.
+
+    A block ends at its planned end, or, if it was started after that, after its planned length.
+    """
+    closed = 0
+    for block in db.scalars(select(Block).where(Block.status == ACTIVE, Block.day_date < now.date())).all():
+        end = datetime.combine(block.day_date, block.end_time, tzinfo=now.tzinfo)
+        if block.started_at and end <= block.started_at:
+            end = block.started_at + timedelta(minutes=planned_minutes(block))
+        if end > now:
+            continue  # working past midnight
+        block.status, block.finished_at = DONE, (end if block.started_at else None)
+        closed += 1
+    if closed:
+        db.commit()
+    return closed
+
+
 def add_block(db: Session, day: Day, title: str, kind: str, start: time, end: time) -> Block:
     check_times(start, end)
     block = Block(title=clean_title(title), kind=clean_kind(kind), start_time=start, end_time=end)
@@ -259,17 +283,31 @@ def star_task(db: Session, task: Task) -> None:
 
 
 def move_task_to_next_day(db: Session, task: Task) -> Day:
-    """Move an unfinished task to the next day, into a block of the same kind if there is one."""
+    """Move an unfinished task to the next day, into a block of the same kind if there is one.
+
+    A task left on a day in the past comes to today, not to another day that is over.
+    """
     old_block = next((b for b in task.day.blocks if b.id == task.block_id), None)
-    target = ensure_day(db, task.day_date + timedelta(days=1))
+    target = ensure_day(db, max(task.day_date + timedelta(days=1), clock.today()))
     block_id = None
     if old_block is not None:
-        same_kind = next((b for b in target.blocks if b.kind == old_block.kind), None)
+        same_kind = next((b for b in shown_blocks(target) if b.kind == old_block.kind), None)
         block_id = same_kind.id if same_kind else None
     task.day_date, task.block_id = target.date, block_id
     task.position = max((t.position for t in target.tasks), default=0) + 1
     db.commit()
     return target
+
+
+def left_over(db: Session, today: date, days: int = 14) -> list[Task]:
+    """Tasks of the last days that were never ticked, oldest first, to bring to today or close."""
+    return list(
+        db.scalars(
+            select(Task)
+            .where(Task.day_date < today, Task.day_date >= today - timedelta(days=days), ~Task.done)
+            .order_by(Task.day_date, Task.position, Task.id)
+        )
+    )
 
 
 # ---------- Routines ----------

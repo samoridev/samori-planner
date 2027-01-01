@@ -17,7 +17,8 @@ router = APIRouter(dependencies=[Depends(require_page_login)])
 PAST_SHOWN = 14  # days of past plans under "earlier"
 
 
-def _context(db: Session, form: dict | None = None, error: str = "", note: str = "", focus_date=None) -> dict:
+def _context(db: Session, form: dict | None = None, error: str = "", note: str = "", focus_date=None,
+             edit: dict | None = None) -> dict:
     t = today()
     p = prefs.get_all(db)
     form = form or {}
@@ -39,6 +40,7 @@ def _context(db: Session, form: dict | None = None, error: str = "", note: str =
             "note": form.get("note", ""),
         },
         "error": error,
+        "edit": edit,  # a plan whose change had a mistake: what was typed, and why it was not saved
         "note": note,
         "day_options": lambda d: agenda.date_options(t, d),
     }
@@ -99,7 +101,8 @@ async def save_plan(request: Request, event_id: int, db: Session = Depends(get_d
         )
     except PlannerError as exc:
         db.rollback()
-        return _answer(request, db, error=str(exc))
+        typed = {k: str(form.get(k) or "") for k in ("title", "date", "time", "end", "remind", "note")}
+        return _answer(request, db, edit={"id": event_id, "error": str(exc), **typed})
     return _answer(request, db, note="ذخیره شد.")
 
 

@@ -14,7 +14,7 @@ router = APIRouter(dependencies=[Depends(require_page_login)])
 
 
 @router.get("/app/journal")
-def journal_page(request: Request, page: int = 0, saved: int = 0, error: str = "", db: Session = Depends(get_db)):
+def journal_page(request: Request, page: int = 0, saved: int = 0, error: str = "", empty: int = 0, db: Session = Depends(get_db)):
     t = today()
     entries, more = journal.page(db, page)
     return render(
@@ -29,6 +29,7 @@ def journal_page(request: Request, page: int = 0, saved: int = 0, error: str = "
             "more": more,
             "saved": saved,
             "error": "متن یادداشت خالی است." if error else "",
+            "empty": empty,  # the entry whose text was emptied while editing it
             "moods": journal.MOODS,
             "date_options": journal.date_options(t),
             "entry_dates": lambda d: journal.date_options(t, d),
@@ -53,12 +54,15 @@ async def save_entry(request: Request, entry_id: int, db: Session = Depends(get_
     if entry is None:
         raise not_found()
     form = await request.form()
+    number = str(form.get("page") or "0")
+    page = int(number) if number.isdigit() else 0
     if form.get("delete"):
         db.delete(entry)
         db.commit()
-        return back("/app/journal")
+        return back(f"/app/journal?page={page}")
     try:
         journal.update(db, entry, today(), form.get("text", ""), d=form.get("date"), mood=form.get("mood"))
     except PlannerError:
         db.rollback()
-    return back(f"/app/journal#entry-{entry.id}")
+        return back(f"/app/journal?page={page}&empty={entry_id}#entry-{entry_id}")
+    return back(f"/app/journal?page={page}#entry-{entry_id}")

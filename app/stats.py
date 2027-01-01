@@ -20,8 +20,8 @@ from app.dates import (
     jalali_year_range,
     week_start,
 )
-from app.models import CODING_KINDS, DONE, SKIPPED, Attempt, Block, Counter, Routine, RoutineCheck, Task
-from app.planner import KIND_LABELS, actual_minutes, planned_minutes
+from app.models import CODING_KINDS, DONE, SKIPPED, Attempt, Block, Counter, Day, Routine, RoutineCheck, Task
+from app.planner import KIND_LABELS, actual_minutes, is_hidden, planned_minutes
 
 PERIODS = ("week", "month", "year")
 TARGETS = [
@@ -187,7 +187,10 @@ def compute(db: Session, period: Period, today: date, tz: ZoneInfo, targets: dic
     start, end = period.start, period.end
     last_counted = min(end, today)  # the future has no results yet
 
-    blocks = db.scalars(select(Block).where(Block.day_date >= start, Block.day_date <= end)).all()
+    rows = db.execute(
+        select(Block, Day.is_rest).join(Day, Block.day_date == Day.date).where(Day.date >= start, Day.date <= end)
+    ).all()
+    blocks = [block for block, rest in rows if not is_hidden(block, rest)]
     by_kind: dict[str, KindRow] = {}
     for b in blocks:
         planned = planned_minutes(b) if b.status != SKIPPED else 0
@@ -195,7 +198,7 @@ def compute(db: Session, period: Period, today: date, tz: ZoneInfo, targets: dic
         row = by_kind.setdefault(b.kind, KindRow(b.kind, KIND_LABELS.get(b.kind, ""), 0, 0))
         row.planned += planned
         row.actual += actual
-        if b.day_date <= last_counted:
+        if b.day_date <= last_counted or b.status == DONE:  # a block done ahead of its day counts on both sides
             s.planned_min += planned
             s.blocks_total += 1
         s.actual_min += actual
@@ -265,6 +268,16 @@ def bump_counter(db: Session, key: str, day: date, delta: int) -> int:
     if key not in COUNTER_KEYS:
         raise KeyError(key)
     row = db.get(Counter, (day, key))
+    if delta < 0 and (row is None or row.value == 0):
+        # Nothing to take from today: correct the latest earlier day of this week instead.
+        row = db.scalar(
+            select(Counter)
+            .where(Counter.key == key, Counter.date >= week_start(day), Counter.date < day, Counter.value > 0)
+            .order_by(Counter.date.desc())
+            .limit(1)
+        )
+        if row is None:
+            return 0
     if row is None:
         row = Counter(date=day, key=key, value=0)
         db.add(row)

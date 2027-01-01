@@ -104,6 +104,13 @@ def add(db: Session, today: date, *, d, at, title: str, end=None, note: str = ""
     return event
 
 
+def _same_length(event: Event, start: time) -> time | None:
+    """The end for a plan moved to another hour: as long as before, or open if it would pass midnight."""
+    length = datetime.combine(event.date, event.end_time) - datetime.combine(event.date, event.time)
+    end = datetime.combine(event.date, start) + length
+    return end.time() if end.date() == event.date else None
+
+
 def update(db: Session, event: Event, today: date, **changes) -> None:
     """Change only the fields given. Raises PlannerError and leaves the plan as it was."""
     new = {
@@ -114,6 +121,8 @@ def update(db: Session, event: Event, today: date, **changes) -> None:
         "note": clean_note(changes["note"]) if "note" in changes else event.note,
         "remind_min": clean_remind(changes["remind"]) if "remind" in changes else event.remind_min,
     }
+    if "at" in changes and "end" not in changes and event.end_time is not None:
+        new["end_time"] = _same_length(event, new["time"])
     _check_end(new["time"], new["end_time"])
     for key, value in new.items():
         setattr(event, key, value)

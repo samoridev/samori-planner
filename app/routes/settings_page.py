@@ -8,14 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, backup, clock, config, dates, planner, practice, prefs, push, scheduler, stats, telegram
+from app import ai, backup, clock, config, dates, look, planner, practice, prefs, push, scheduler, stats, telegram
 from app.auth import require_page_login
 from app.db import get_db
 from app.models import JobRun, Routine, TemplateBlock
 from app.web import back, is_htmx, not_found, render
 
 router = APIRouter(dependencies=[Depends(require_page_login)])
-SECTIONS = ("calendar", "reminders", "routines", "template", "targets", "practice", "telegram", "ai", "backup")
 
 
 def _context(db: Session) -> dict:
@@ -40,6 +39,7 @@ def _context(db: Session) -> dict:
         "vapid_public_key": config.settings.vapid_public_key,
         "mask_days": planner.mask_days,
         "mode": clock.current(),
+        "looks": look.LOOKS,
         "modes": [(m, clock.preview(m)) for m in clock.MODES.values()],
     }
 
@@ -62,6 +62,15 @@ def _time_or(value: str, fallback: str) -> str:
         return dates.hhmm(dates.parse_hhmm(value))
     except ValueError:
         return fallback
+
+
+# ---------- Look ----------
+
+
+@router.post("/app/settings/look")
+def save_look(choice: str = Form("light", alias="look"), db: Session = Depends(get_db)):
+    prefs.set_many(db, {"look": look.set_look(choice)})
+    return back("/app/settings#look")
 
 
 # ---------- Calendar and clock ----------

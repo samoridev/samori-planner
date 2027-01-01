@@ -57,7 +57,7 @@
     <button type="button" class="key" data-key="{{ k }}">{% if k == "tab" %}⇥{% else %}{{ k }}{% endif %}</button>
     {% endfor %}
   </div>
-  <textarea id="editor" class="code" dir="ltr" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="کد تو">{{ (prog.last_code if prog and prog.last_code else ex.starter) }}</textarea>
+  <textarea id="editor" class="code" dir="ltr" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="کد تو">{{ start_code }}</textarea>
   <div class="actions">
     <button class="btn primary" id="check-btn" type="button">{{ icon("check", 16) }}<span>بررسی</span></button>
     <button class="btn" id="run-btn" type="button">{{ icon("play", 14) }}<span>اجرا</span></button>

@@ -1,0 +1,16 @@
+{# A plain form on purpose: the colours are in <head>, so the whole page has to load again. #}
+<section class="card set" id="look">
+  <h2 class="set-title">ظاهر</h2>
+  <form class="mode-form" method="post" action="/app/settings/look">
+    <div class="mode-choices three">
+      {% for key, label in looks.items() %}
+      <label class="mode-choice">
+        <input type="radio" name="look" value="{{ key }}"{% if key == p.look %} checked{% endif %}>
+        <span class="mode-body"><strong>{{ label }}</strong></span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="muted small">«مثل گوشی» یعنی وقتی آیفون شب‌ها تیره می‌شود، اپ هم تیره شود.</p>
+    <button class="btn wide" type="submit">ذخیره</button>
+  </form>
+</section>

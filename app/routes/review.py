@@ -6,6 +6,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import ai, clock, journal, prefs, stats, telegram
 from app.auth import require_page_login
+from app.dates import week_start
 from app.db import get_db
 from app.models import AICall, WeekReview
 from app.web import back, is_htmx, render, today
@@ -17,6 +18,12 @@ NOTE_LIMIT = 2000
 
 def _offset(o: int) -> int:
     return max(min(o, 0), -520)  # no future weeks
+
+
+def _default_offset() -> int:
+    """The week starts on Saturday and the review is on Sunday: then the week to look back on is the last one."""
+    t = today()
+    return -1 if (t - week_start(t)).days <= 1 else 0
 
 
 def _week(db: Session, o: int) -> tuple[stats.Period, stats.Stats, dict]:
@@ -81,8 +88,8 @@ def facts(period: stats.Period, s: stats.Stats, review: WeekReview | None, journ
 
 
 @router.get("/app/review")
-def review_page(request: Request, o: int = 0, db: Session = Depends(get_db)):
-    return render(request, "review.html", _context(db, _offset(o)))
+def review_page(request: Request, o: int | None = None, db: Session = Depends(get_db)):
+    return render(request, "review.html", _context(db, _offset(_default_offset() if o is None else o)))
 
 
 @router.post("/app/review/notes")

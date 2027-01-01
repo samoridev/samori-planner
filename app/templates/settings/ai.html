@@ -23,7 +23,7 @@
       <button class="btn primary wide" type="submit">ذخیره</button>
     </form>
     <form method="post" action="/app/settings/ai/disconnect" hx-post="/app/settings/ai/disconnect" hx-target="#ai" hx-swap="outerHTML">
-      <button class="btn danger" type="submit">قطع اتصال</button>
+      <button class="btn danger" type="submit" data-confirm="مطمئنی؟ قطع کن">قطع اتصال</button>
     </form>
   {% else %}
     <p class="muted small">با وصل کردن سرویس اوپن‌روتر، دستیار کار می‌کند، صدایت به متن تبدیل می‌شود، روی تمرین‌های کدنویسی بازخورد می‌گیری و مرور هفتگی‌ات جمع‌بندی می‌شود.</p>

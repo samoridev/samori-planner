@@ -36,18 +36,20 @@
     {% if entry.mood %}<span class="kind-chip mood m{{ entry.mood }}">{{ moods[entry.mood] }}</span>{% endif %}
   </div>
   <div class="entry-text">{% for line in entry.text.splitlines() %}{% if line.strip() %}<p dir="auto">{{ line }}</p>{% endif %}{% endfor %}</div>
-  <details class="edit-item">
+  <details class="edit-item"{% if empty == entry.id %} open{% endif %}>
     <summary>{{ icon("edit", 16) }}<span>ویرایش</span></summary>
     <form class="form-grid" method="post" action="/app/journal/{{ entry.id }}">
+      <input type="hidden" name="page" value="{{ page }}">
       <label class="field wide"><span class="field-label">روز</span>
         <select class="input" name="date">{% for value, label in entry_dates(entry.date) %}<option value="{{ value }}"{% if value == entry.date.isoformat() %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <div class="field wide"><span class="field-label">حالم</span>
         <div class="day-chips mood-chips">{% for n, label in moods.items() %}<label class="chip-check"><input type="radio" name="mood" value="{{ n }}"{% if n == entry.mood %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></div>
       <label class="field wide"><span class="field-label">یادداشت</span>
         <textarea class="input area tall" name="text" rows="6" maxlength="8000" dir="auto" required>{{ entry.text }}</textarea></label>
+      {% if empty == entry.id %}<p class="error wide" role="alert">متن یادداشت خالی است. برای پاک کردن کامل، حذف را بزن.</p>{% endif %}
       <div class="actions wide">
         <button class="btn primary" type="submit">ذخیره</button>
-        <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+        <button class="btn danger" type="submit" name="delete" value="1" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
       </div>
     </form>
   </details>

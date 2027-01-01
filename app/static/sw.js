@@ -4,8 +4,45 @@
 // iOS 18.4+ can show it without this file. When this file does run, it shows the
 // notification itself, and the browser then drops its own copy, so there is never a duplicate.
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+// It also keeps one small page on the phone for when there is no internet. Nothing else is
+// kept: the pages hold my own data and always come from the server.
+// __VERSION__ is filled in by the server (app/routes/system.py).
+
+const SHELL = "samori-__VERSION__";
+const OFFLINE = "/app/offline";
+const SHELL_FILES = [
+  OFFLINE,
+  "/app/static/css/app.css?v=__VERSION__",
+  "/app/static/css/dark.css?v=__VERSION__",
+  "/app/static/js/app.js?v=__VERSION__",
+  "/app/static/brand/mark-white.png?v=__VERSION__",
+  "/app/static/fonts/estedad-arabic.woff2",
+];
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  // If this fails (a weak connection), notifications must still work.
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(SHELL_FILES)).catch(() => {}));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) if (name !== SHELL) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return; // sending a form is never touched here (see app.js for no internet)
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE)) || Response.error()));
+  } else if (SHELL_FILES.some((file) => request.url.endsWith(file))) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request)) || Response.error()));
+  }
+});
 
 self.addEventListener("push", (event) => {
   let message = {};
@@ -20,7 +57,7 @@ self.addEventListener("push", (event) => {
     body: n.body || "",
     lang: "fa",
     dir: "rtl",
-    icon: "/app/static/icons/icon-192.png",
+    icon: "/app/static/icons/app-192.png",
     tag: n.tag,
     data: { url: n.navigate || "/app/" },
   });

@@ -17,6 +17,15 @@ class TelegramError(Exception):
     pass
 
 
+def _json(res: requests.Response) -> dict:
+    """The answer as a dict. A proxy or an outage page may send something else than JSON."""
+    try:
+        body = res.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
 def _call(token: str, method: str, *, data: dict, files: dict | None = None) -> dict:
     """Call one Bot API method, retrying network errors, rate limits and server errors."""
     url = API.format(token=token, method=method)
@@ -28,11 +37,11 @@ def _call(token: str, method: str, *, data: dict, files: dict | None = None) -> 
             reason = type(exc).__name__
         else:
             if res.status_code == 429:
-                wait = res.json().get("parameters", {}).get("retry_after", 2)
+                wait = _json(res).get("parameters", {}).get("retry_after", 2)
                 time.sleep(min(int(wait), 10))
                 continue
             if res.status_code < 500:
-                body = res.json()
+                body = _json(res)
                 if not body.get("ok"):
                     raise TelegramError(body.get("description", f"HTTP {res.status_code}"))
                 return body["result"]

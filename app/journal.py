@@ -49,7 +49,8 @@ def add(db: Session, today: date, text: str, d=None, mood=None) -> JournalEntry:
 
 def update(db: Session, entry: JournalEntry, today: date, text: str, d=None, mood=None) -> None:
     entry.text = clean_text(text)
-    entry.date = clean_date(d or entry.date, today)
+    if d and str(d) != entry.date.isoformat():  # an old entry keeps its day, however long ago it was
+        entry.date = clean_date(d, today)
     entry.mood = clean_mood(mood)
     db.commit()
 

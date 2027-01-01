@@ -1,0 +1,43 @@
+/* The dark look: the site's dark bands (#101010) as the whole page. Loaded after app.css, always or only when
+   the phone is in dark mode (Settings, "look"). It gives app.css's variables other values, and nothing else. */
+
+:root {
+  color-scheme: dark;
+  --bg: #101010;
+  --soft: #151618;
+  --mist: #1f2124;
+  --press: #2a2d31;
+  --card: #17181a;
+  --line: #2a2d31;
+  --field: #3a3e44;
+  --ink: #f4f5f7;
+  --muted: #a5aebb;
+  --faint: #8f99a8;
+  --main: #fff;
+  --main-press: #e6e8ec;
+  --on-main: #1c1d1f;
+  --band: #1c1d1f;
+  --human-text: #8fb4ff;
+  --human-soft: #1a2542;
+  --good: #6ccf9c;
+  --good-soft: #12291e;
+  --bad: #ff9d94;
+  --bad-soft: #351a18;
+  --warn: #f0b76a;
+  --warn-soft: #2e2212;
+  --k-python: #f4f5f7;
+  --k-portfolio: #3fc4aa;
+  --k-jobs: #eea24e;
+  --k-freelance: #b295f2;
+  --k-health: #f5849f;
+  --k-other: #7a828f;
+  --other: #59616d;
+  --off: #3f4650;
+  --select: #2b4a8f;
+  --edge: rgb(255 255 255 / .1);
+  --terminal: #000;
+  --logo: none;
+}
+
+/* the "now" card is nearly as dark as the page here: a thin edge keeps its shape */
+.now { box-shadow: inset 0 0 0 1px var(--line); }

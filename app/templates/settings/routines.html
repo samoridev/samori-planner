@@ -19,7 +19,7 @@
           <label class="row wide"><span class="row-text"><strong>فعال</strong></span><input type="checkbox" class="switch" aria-label="روشن یا خاموش" name="active"{% if r.active %} checked{% endif %}></label>
           <div class="actions wide">
             <button class="btn primary" type="submit">ذخیره</button>
-            <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+            <button class="btn danger" type="submit" name="delete" value="1" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
           </div>
         </form>
       </details>

@@ -21,14 +21,17 @@ let solvedNow = false;
 
 async function record(passed, code = "") {
   try {
-    await fetch(`/app/practice/x/${ex.id}/attempt`, {
+    const res = await fetch(`/app/practice/x/${ex.id}/attempt`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       body: JSON.stringify({ passed, code }),
     });
+    if (res.status === 401) location.href = "/app/login";
+    else if (!res.ok) throw new Error("HTTP " + res.status);
   } catch (err) {
     console.error(err);
+    document.dispatchEvent(new CustomEvent("toast", { detail: "نتیجه ذخیره نشد. اینترنت را بررسی کن و دوباره «بررسی» را بزن." }));
   }
 }
 
@@ -75,7 +78,8 @@ let nextId = 0;
 function startEngine() {
   if (worker) return ready;
   engine.textContent = "موتور پایتون در حال آماده شدن است…";
-  worker = new Worker("/app/static/js/py-worker.js", { type: "module" });
+  // The same ?v= as this file, so an update never leaves an old engine in the cache.
+  worker = new Worker(new URL("py-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" });
   ready = new Promise((resolve, reject) => {
     const onMessage = (event) => {
       if (event.data.type === "ready") {
@@ -97,21 +101,23 @@ function startEngine() {
 async function runPython(code, checks = []) {
   await startEngine();
   const id = ++nextId;
+  const engineNow = worker; // another run may throw the shared one away while this one waits
+  if (!engineNow) return runPython(code, checks);
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       // An endless loop: throw the worker away and start a fresh one next time.
-      worker.terminate();
-      worker = null;
+      engineNow.terminate();
+      if (worker === engineNow) worker = null;
       resolve({ ok: false, timeout: true, stdout: "", error: "Stopped after 5 seconds.", checks: [] });
     }, RUN_LIMIT_MS);
     const onMessage = (event) => {
       if (event.data.type !== "result" || event.data.id !== id) return;
       clearTimeout(timer);
-      worker.removeEventListener("message", onMessage);
+      engineNow.removeEventListener("message", onMessage);
       resolve(event.data);
     };
-    worker.addEventListener("message", onMessage);
-    worker.postMessage({ id, setup: ex.setup, code, checks: checks.map((c) => c.expr) });
+    engineNow.addEventListener("message", onMessage);
+    engineNow.postMessage({ id, setup: ex.setup, code, checks: checks.map((c) => c.expr) });
   });
 }
 

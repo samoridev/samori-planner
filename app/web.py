@@ -7,7 +7,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from app import clock, config, dates, planner, practice
+from app import clock, config, dates, look, planner, practice
 
 BASE_DIR = Path(__file__).parent
 
@@ -40,6 +40,7 @@ EXERCISE_KIND_LABELS = {
 env.globals["exercise_kinds"] = EXERCISE_KIND_LABELS
 # The app's clock for the page scripts ("45 minutes left"), which must not use the phone's own.
 env.globals["clock_tz"] = lambda: clock.tz().key
+env.globals["look"] = look.current
 
 
 def now_local() -> datetime:

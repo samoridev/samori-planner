@@ -13,17 +13,19 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import agenda, backup, clock, planner, prefs, push, telegram
+from app import agenda, backup, clock, look, planner, prefs, push, telegram
 from app.dates import duration_fa, fa_digits, parse_hhmm, time_fa
 from app.db import SessionLocal, utcnow
-from app.models import DONE, PLANNED, JobRun
+from app.models import DONE, PLANNED, SKIPPED, JobRun
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 30
 GRACE = timedelta(minutes=15)
+KEEP_RUNS = timedelta(days=90)  # how long job_runs remembers what was sent
 
 
 @dataclass
@@ -100,7 +102,7 @@ def collect_due(db: Session, now: datetime) -> list[Reminder]:
                 Reminder(
                     f"weekly:{today}",
                     "مرور هفتگی",
-                    "عددهای این هفته را ببین، چند خط یادداشت بنویس و هفته‌ی بعد را بچین.",
+                    "عددهای هفته‌ای را که گذشت ببین، چند خط یادداشت بنویس و این هفته را بچین.",
                     "/app/review",
                 )
             )
@@ -135,8 +137,10 @@ def _morning_text(db: Session, day) -> str:
 def _evening_text(day) -> str:
     if day.is_rest:
         return "امروز استراحت بود. برای فردا آماده‌ای؟"
-    total = len(day.blocks)
-    done = sum(b.status == DONE for b in day.blocks)
+    counted = [b for b in day.blocks if b.status != SKIPPED]  # the same count as the ring on the page
+    if not counted:
+        return "چه چیزی را امروز تمام کردی؟"
+    total, done = len(counted), sum(b.status == DONE for b in counted)
     return fa_digits(f"{done} از {total} بلوک انجام شد. چه چیزی را امروز تمام کردی؟")
 
 
@@ -180,17 +184,34 @@ def _remember(db: Session, key: str, replace: bool = False) -> None:
     db.commit()
 
 
+def _clean_runs(db: Session, today: date) -> None:
+    """Once a day: forget what was sent long ago, so this table never grows without end."""
+    key = f"clean:{today}"
+    if _has_run(db, key):
+        return
+    _remember(db, key)
+    db.execute(delete(JobRun).where(JobRun.ran_at < utcnow() - KEEP_RUNS, JobRun.key != "backup:last"))
+    db.commit()
+
+
 def run_once(now: datetime | None = None) -> list[str]:
     """One scheduler tick. Returns the keys of the jobs that ran."""
     ran = []
     with SessionLocal() as db:
         clock.load(db)  # the calendar setting may have changed (Settings, or a restored backup)
+        look.load(db)
         now = (now or clock.now()).astimezone(clock.tz())
+        planner.close_forgotten(db, now)
+        _clean_runs(db, now.date())
         due = collect_due(db, now)
         for reminder in due:
             _remember(db, reminder.key)  # first, so a crash never causes a repeat
         for reminder in due:
-            deliver(db, reminder.title, reminder.body, reminder.path)
+            try:
+                deliver(db, reminder.title, reminder.body, reminder.path)
+            except Exception:  # one reminder that fails must not take the others with it
+                db.rollback()
+                log.exception("Reminder failed: %s", reminder.key)
             ran.append(reminder.key)
 
         p = prefs.get_all(db)

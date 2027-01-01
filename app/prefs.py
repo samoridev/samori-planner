@@ -15,6 +15,8 @@ DEFAULTS: dict[str, Any] = {
     # "gregorian": Gregorian dates on New York time; "jalali": Jalali dates on Tehran time.
     # Decides "today", every reminder and how dates are written. See app/clock.py.
     "calendar": "gregorian",
+    # "light" (like samori.tech), "dark", or "auto" (as the phone is). See app/look.py.
+    "look": "light",
     # Reminders
     "remind_blocks": True,
     "remind_lead_min": 0,  # minutes before a block starts

@@ -44,7 +44,7 @@
 
 {% if bubbles %}
 <form class="quiet-action" method="post" action="/app/assistant/clear">
-  <button class="link-btn" type="submit">{{ icon("repeat", 16) }}<span>گفت‌وگوی تازه</span></button>
+  <button class="link-btn" type="submit" data-confirm="گفت‌وگو پاک شود؟">{{ icon("repeat", 16) }}<span>گفت‌وگوی تازه</span></button>
 </form>
 {% endif %}
 {% endblock %}

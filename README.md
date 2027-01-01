@@ -21,7 +21,8 @@ my own server at `samori.tech/app` for near-zero monthly cost.
 
 - **Today.** The day is a timeline of time blocks (four by default: Python, portfolio,
   job search, freelance). Start, finish, skip or edit a block. Real start and end times
-  are recorded. Each block has its own tasks: tick, star, or move one to tomorrow.
+  are recorded. Each block has its own tasks: tick, star, or move one to tomorrow. Tasks that
+  were left open in the last two weeks wait in one card, to tick off or bring to today.
   A progress ring and a "now" card with a live countdown. Each template block runs on the
   weekdays you pick (exercise 18:30–20:00 on three days, say). On rest days the work blocks
   stay out but exercise and the like still show up.
@@ -59,11 +60,14 @@ my own server at `samori.tech/app` for near-zero monthly cost.
   Tehran time. It decides what "today" is, when every reminder fires, how dates are written
   (the other calendar sits on its own line below) and what the assistant is told. Saved times
   keep their numbers: a 09:00 block is 09:00 on the new clock.
-- **Settings.** The calendar and clock, every reminder and its time, routines, the day template with weekdays per
+- **Look.** The same as [samori.tech](https://samori.tech): white paper, near-black ink, thin
+  lines. Dark, or dark when the phone is dark, is one tap away in Settings.
+- **Settings.** The look, the calendar and clock, every reminder and its time, routines, the day template with weekdays per
   block, rest days, weekly targets, practice goal and level, Telegram, AI (text model, voice
   model, daily cap, monthly budget, spend so far), and backups.
 - **Backups.** Every night all data is exported to a gzipped JSON file, kept on the server
-  (last 14) and sent to a private Telegram chat. A backup can be downloaded at any time.
+  (last 14) and sent to a private Telegram chat. A backup can be downloaded at any time, and
+  `scripts/restore_backup.py` puts one back.
 
 ## Why a web app (PWA) and not a native iOS app
 
@@ -108,6 +112,7 @@ app/
   journal.py      journal entries and moods
   assistant.py    the assistant: prompt with a calendar table, checked actions, undo
   clock.py        the calendar mode: its time zone, "today", dates in that calendar
+  look.py         light, dark, or as the phone is
   scheduler.py    which reminders are due now; deliver; nightly backup
   practice.py     content loader + spaced repetition + level unlocking
   ai.py           OpenRouter client: structured output, speech to text, cache, limits,
@@ -119,10 +124,11 @@ app/
   content/python/ the exercises (TOML), one file per topic
   migrations/     Alembic
   templates/, static/
-scripts/          check_content, make_password_hash, make_vapid_keys
+scripts/          check_content, restore_backup, make_password_hash, make_vapid_keys
 evals/            fixed learner submissions + a runner that scores each model's feedback
 tests/            pytest: routes, planner, plans, journal, assistant, voice, practice, progress,
-                  settings, scheduler, backup, AI, evals
+                  settings, scheduler, backup, AI, evals; test_robustness.py holds the faults
+                  found in the review of January 2027, one test each
 ```
 
 ### Decisions
@@ -149,10 +155,24 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
   the main site's stricter policy untouched. HTMX is vendored with `allowEval: false`.
 - **Single-user auth.** A scrypt password hash (stdlib), a signed session cookie scoped
   to `/app`, `HttpOnly` + `Secure` + `SameSite=Lax`, an `Origin` check on every POST,
-  and a delay after a failed login.
+  a delay after a failed login, and at most five wrong passwords in ten minutes.
 - **Telegram and the AI key are connected in Settings, not in `.env`.** Each is checked
   first (`getMe`, OpenRouter's `/key`), stored server-side, never sent back to the page and
   never included in backups.
+
+- **The look is the website's.** `static/css/app.css` holds every colour as a variable;
+  `dark.css` only gives those variables other values. One blue means "a person decides here"
+  (start or finish the running block, undo what the assistant did) and is used for nothing else.
+  The status bar of an installed iPhone app always has a white clock, so the page draws a dark
+  strip behind it.
+- **Honest numbers.** A block left running overnight is closed at its planned end, work blocks
+  on a day turned into a rest day leave the statistics, and a block done ahead of its day counts
+  on both sides of the percentage.
+- **Nothing typed is lost.** A mistake in a form comes back with what was typed and the reason.
+  With no internet a form stays where it is, and a page that cannot load shows a small
+  "no internet" page (the only thing the service worker keeps). Deleting takes a second tap.
+- **Caching.** Pages are `private, no-cache`; files with a version in their address are kept
+  for a year, so Cloudflare and the phone never mix two versions.
 
 ### AI, with the cost under control
 
@@ -346,6 +366,16 @@ PostgreSQL 18 container that is only reachable on an internal Docker network.
 
 ```bash
 ssh MyVPS /opt/samori-app/src/deploy/deploy.sh
+```
+
+### Put a backup back
+
+The nightly backups are inside the app's container. The command shows the date of the backup,
+asks before it replaces anything, and saves the present state first.
+
+```bash
+docker exec -it samori-app-app-1 ls /data/backups
+docker exec -it samori-app-app-1 python -m scripts.restore_backup /data/backups/FILE
 ```
 
 ## Security notes

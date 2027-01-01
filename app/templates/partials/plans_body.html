@@ -39,7 +39,9 @@
         <form method="post" action="/app/plans/{{ e.id }}/done" hx-post="/app/plans/{{ e.id }}/done" hx-target="#plans" hx-swap="outerHTML">
           <button class="tick" type="submit" aria-label="{% if e.done %}برگرداندن{% else %}انجام شد{% endif %}">{{ icon("check", 15) }}</button>
         </form>
-        <details class="plan-edit">
+        {% set fix = edit and edit.id == e.id %}
+        {% set f = edit if fix else {"title": e.title, "date": e.date.isoformat(), "time": e.time|hhmm, "end": e.end_time|hhmm if e.end_time else "", "remind": "none" if e.remind_min is none else e.remind_min|string, "note": e.note} %}
+        <details class="plan-edit"{% if fix %} open{% endif %}>
           <summary>
             <span class="plan-text">
               <span class="plan-time">{{ e.time|t }}{% if e.end_time %} تا {{ e.end_time|t }}{% endif %}{% if e.remind_min is not none %}، یادآوری {{ remind_choices[e.remind_min] }}{% endif %}</span>
@@ -50,20 +52,21 @@
           </summary>
           <form class="form-grid" method="post" action="/app/plans/{{ e.id }}" hx-post="/app/plans/{{ e.id }}" hx-target="#plans" hx-swap="outerHTML">
             <label class="field wide"><span class="field-label">عنوان</span>
-              <input class="input" name="title" value="{{ e.title }}" required maxlength="120" dir="auto"></label>
+              <input class="input" name="title" value="{{ f.title }}" required maxlength="120" dir="auto"></label>
             <label class="field wide"><span class="field-label">روز</span>
-              <select class="input" name="date">{% for value, label in day_options(e.date) %}<option value="{{ value }}"{% if value == e.date.isoformat() %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+              <select class="input" name="date">{% for value, label in day_options(e.date) %}<option value="{{ value }}"{% if value == f.date %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
             <label class="field"><span class="field-label">ساعت</span>
-              <input class="input" type="time" name="time" value="{{ e.time|hhmm }}" required></label>
+              <input class="input" type="time" name="time" value="{{ f.time }}" required></label>
             <label class="field"><span class="field-label">تا ساعت</span>
-              <input class="input" type="time" name="end" value="{{ e.end_time|hhmm if e.end_time else '' }}"></label>
+              <input class="input" type="time" name="end" value="{{ f.end }}"></label>
             <label class="field wide"><span class="field-label">یادآوری</span>
-              <select class="input" name="remind">{% for value, label in remind_choices.items() %}<option value="{{ 'none' if value is none else value }}"{% if value == e.remind_min %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+              <select class="input" name="remind">{% for value, label in remind_choices.items() %}{% set v = "none" if value is none else value|string %}<option value="{{ v }}"{% if v == f.remind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
             <label class="field wide"><span class="field-label">یادداشت</span>
-              <textarea class="input area" name="note" rows="2" maxlength="1000" dir="auto">{{ e.note }}</textarea></label>
+              <textarea class="input area" name="note" rows="2" maxlength="1000" dir="auto">{{ f.note }}</textarea></label>
+            {% if fix %}<p class="error wide" role="alert">{{ edit.error }}</p>{% endif %}
             <div class="actions wide">
               <button class="btn primary" type="submit">ذخیره</button>
-              <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+              <button class="btn danger" type="submit" name="delete" value="1" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
             </div>
             <a class="btn wide" href="/app/plans/{{ e.id }}.ics" target="_blank" rel="noopener">{{ icon("cal-plus", 16) }}<span>افزودن به تقویم آیفون</span></a>
           </form>

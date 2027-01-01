@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block body %}
-<header class="topbar">
+<header class="topbar"><div class="topbar-in">
   <a class="brand" href="/app/" aria-label="امروز">
-    <img class="wordmark" src="/app/static/brand/wordmark-white.png" alt="SAMORI" width="88" height="16">
+    <img class="wordmark" src="/app/static/brand/wordmark-white.png?v={{ version }}" alt="SAMORI" width="88" height="16">
   </a>
   <div class="topbar-end">
     {% block topbar_end %}{% endblock %}
     <a class="icon-btn top-settings{% if tab == 'settings' %} on{% endif %}" href="/app/settings" aria-label="تنظیمات"{% if tab == 'settings' %} aria-current="page"{% endif %}>{{ icon("settings", 20) }}</a>
   </div>
-</header>
+</div></header>
 
 <main class="page" id="page">
 {% block content %}{% endblock %}
@@ -24,8 +24,8 @@
 ] %}
 <nav class="tabbar" aria-label="بخش‌ها">
   {% for key, href, ico, label in tabs %}
-  <a href="{{ href }}" class="tab{% if key == 'assistant' %} tab-ai{% endif %}{% if tab == key %} on{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>
-    {{ icon(ico, 24) }}<span>{{ label }}</span>
+  <a href="{{ href }}" class="tab{% if tab == key %} on{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>
+    {{ icon(ico, 23) }}<span>{{ label }}</span>
   </a>
   {% endfor %}
 </nav>

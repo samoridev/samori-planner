@@ -9,7 +9,8 @@
     <section class="now k-{{ b.kind }}">
       <div class="now-top">
         <span class="now-label"><span class="pulse"></span>الان</span>
-        <span class="now-left" data-end-min="{{ end_m }}">{{ [end_m - now_m, 0]|max|dur }} مانده</span>
+        {% if end_m > now_m %}<span class="now-left" data-end-min="{{ end_m }}">{{ (end_m - now_m)|dur }} مانده</span>
+        {% else %}<span class="now-left">وقت این بلوک تمام شده</span>{% endif %}
       </div>
       <h2 class="now-title">{{ b.title }}</h2>
       <p class="now-time">{{ b.start_time|t }} تا {{ b.end_time|t }}</p>

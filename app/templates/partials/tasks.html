@@ -19,11 +19,11 @@
           </form>
           {% if not t.done %}
           <form method="post" action="/app/tasks/{{ t.id }}/tomorrow" hx-post="/app/tasks/{{ t.id }}/tomorrow" hx-target="#{{ gid }}" hx-swap="outerHTML">
-            <button type="submit">{{ icon("arrow", 16) }}<span>انتقال به روز بعد</span></button>
+            <button type="submit">{{ icon("arrow", 16) }}<span>{% if is_past %}انتقال به امروز{% else %}انتقال به روز بعد{% endif %}</span></button>
           </form>
           {% endif %}
           <form method="post" action="/app/tasks/{{ t.id }}/delete" hx-post="/app/tasks/{{ t.id }}/delete" hx-target="#{{ gid }}" hx-swap="outerHTML">
-            <button type="submit" class="danger-text">{{ icon("trash", 16) }}<span>حذف</span></button>
+            <button type="submit" class="danger-text" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
           </form>
         </div>
       </details>

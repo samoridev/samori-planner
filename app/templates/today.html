@@ -44,7 +44,7 @@
   <section class="card rest">
     <div class="rest-icon">{{ icon("moon", 34) }}</div>
     <h2 class="card-title">روز استراحت</h2>
-    <p class="muted">امروز برای شارژ شدن است. ذهنی که استراحت کرده، فردا بهتر یاد می‌گیرد.</p>
+    <p class="muted">ذهنی که استراحت کرده، روز بعد بهتر یاد می‌گیرد.</p>
     <form method="post" action="/app/day/{{ d.isoformat() }}/rest">
       <input type="hidden" name="rest" value="0">
       <button class="btn" type="submit">برنامه‌ی کاری بچین</button>
@@ -68,24 +68,46 @@
     {% endfor %}
   </section>
 
-  <details class="card fold" id="add-block">
+  <details class="card fold" id="add-block"{% if add.error %} open{% endif %}>
     <summary class="fold-head">{{ icon("plus", 18) }}<span>افزودن بلوک</span></summary>
     <form class="form-grid" method="post" action="/app/day/{{ d.isoformat() }}/blocks">
       <label class="field wide"><span class="field-label">عنوان</span>
-        <input class="input" name="title" required maxlength="120" autocomplete="off"></label>
+        <input class="input" name="title" value="{{ add.title }}" required maxlength="120" autocomplete="off"></label>
       <label class="field"><span class="field-label">شروع</span>
-        <input class="input" type="time" name="start" value="10:00" required></label>
+        <input class="input" type="time" name="start" value="{{ add.start or '10:00' }}" required></label>
       <label class="field"><span class="field-label">پایان</span>
-        <input class="input" type="time" name="end" value="11:00" required></label>
+        <input class="input" type="time" name="end" value="{{ add.end or '11:00' }}" required></label>
       <label class="field wide"><span class="field-label">نوع</span>
-        <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
-      <label class="row wide"><span class="row-text"><strong>تکرار هر هفته</strong><small>مثلاً ورزش شنبه، دوشنبه و چهارشنبه</small></span><input type="checkbox" class="switch" name="repeat" value="1" aria-label="تکرار هر هفته"></label>
+        <select class="input" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}"{% if k == add.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="row wide"><span class="row-text"><strong>تکرار هر هفته</strong><small>مثلاً ورزش شنبه، دوشنبه و چهارشنبه</small></span><input type="checkbox" class="switch" name="repeat" value="1" aria-label="تکرار هر هفته"{% if add.repeat %} checked{% endif %}></label>
       <div class="field wide repeat-days"><span class="field-label">روزهای تکرار</span>
-        <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd == d.weekday() %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div>
+        <div class="day-chips">{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in (add.days or [d.weekday()]) %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div>
         <span class="muted small">از امروز به بعد در این روزها می‌آید. ویرایش و حذفش در تنظیمات، بخش الگوی روز.</span></div>
+      {% if add.error %}<p class="error wide" role="alert">{{ add.error }}</p>{% endif %}
       <button class="btn primary wide" type="submit">افزودن</button>
     </form>
   </details>
+{% endif %}
+
+{% if left_over %}
+<details class="card fold" id="left-over"{% if left_over|length <= 3 %} open{% endif %}>
+  <summary class="fold-head">{{ icon("clock", 18) }}<span>{{ left_over|length|fa }} کار مانده از روزهای قبل</span></summary>
+  <ul class="left-list">
+    {% for t in left_over %}
+    <li>
+      <form method="post" action="/app/tasks/{{ t.id }}/toggle">
+        <input type="hidden" name="where" value="today">
+        <button class="tick" type="submit" aria-label="انجام شد">{{ icon("check", 14) }}</button>
+      </form>
+      <span class="left-text"><span dir="auto">{{ t.title }}</span><small>{{ t.day_date|dshort }}</small></span>
+      <form method="post" action="/app/tasks/{{ t.id }}/tomorrow">
+        <input type="hidden" name="where" value="today">
+        <button class="btn sm" type="submit">به امروز</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
 {% endif %}
 
 {% if day and (not day.is_rest or groups.get(None)) %}
@@ -137,7 +159,7 @@
   <ol class="steps">
     <li>در سافاری دکمه‌ی اشتراک‌گذاری را بزن.</li>
     <li>گزینه‌ی «افزودن به صفحه‌ی اصلی» را انتخاب کن.</li>
-    <li>اپ را از آیکون سبز روی صفحه‌ی اصلی باز کن.</li>
+    <li>اپ را از آیکون سیاه روی صفحه‌ی اصلی باز کن.</li>
   </ol>
 </div>
 {% endblock %}

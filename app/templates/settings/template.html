@@ -21,7 +21,7 @@
             <div class="day-chips">{% set days = mask_days(b.weekdays) %}{% for wd in week_order %}<label class="chip-check"><input type="checkbox" name="days" value="{{ wd }}"{% if wd in days %} checked{% endif %}><span>{{ weekday_letters[wd] }}</span></label>{% endfor %}</div></div>
           <div class="actions wide">
             <button class="btn primary" type="submit">ذخیره</button>
-            <button class="btn danger" type="submit" name="delete" value="1">{{ icon("trash", 16) }}<span>حذف</span></button>
+            <button class="btn danger" type="submit" name="delete" value="1" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
           </div>
         </form>
       </details>

@@ -13,7 +13,7 @@
 
 <nav class="period-nav">
   <a class="icon-btn sm" href="/app/review?o={{ offset - 1 }}" aria-label="هفته‌ی قبل">{{ icon("chev-r", 18) }}</a>
-  {% if offset < 0 %}<a class="pill-link" href="/app/review">این هفته</a>{% else %}<span></span>{% endif %}
+  {% if offset < 0 %}<a class="pill-link" href="/app/review?o=0">این هفته</a>{% else %}<span></span>{% endif %}
   {% if offset < 0 %}<a class="icon-btn sm" href="/app/review?o={{ offset + 1 }}" aria-label="هفته‌ی بعد">{{ icon("chev-l", 18) }}</a>{% else %}<span class="icon-btn sm ghosted"></span>{% endif %}
 </nav>
 

@@ -19,7 +19,7 @@
       <button class="btn primary" type="submit">ذخیره</button>
       <button class="btn ghost" type="button" hx-get="/app/blocks/{{ b.id }}" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">انصراف</button>
       <button class="btn danger" type="submit" formaction="/app/blocks/{{ b.id }}/delete"
-              hx-post="/app/blocks/{{ b.id }}/delete" hx-target="#block-{{ b.id }}" hx-swap="outerHTML">{{ icon("trash", 16) }}<span>حذف</span></button>
+              hx-post="/app/blocks/{{ b.id }}/delete" hx-target="#block-{{ b.id }}" hx-swap="outerHTML" data-confirm="مطمئنی؟ حذف کن">{{ icon("trash", 16) }}<span>حذف</span></button>
     </div>
   </form>
 </article>

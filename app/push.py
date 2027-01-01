@@ -12,6 +12,7 @@ import json
 import logging
 from pathlib import Path
 
+import requests
 from pywebpush import WebPushException, webpush
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -106,5 +107,8 @@ def send_to_all(db: Session, title: str, body: str, path: str = "/app/") -> int:
                 log.info("Removed expired push subscription")
             else:
                 log.warning("Push failed with status %s", status)
+        except (requests.RequestException, ValueError, OSError) as exc:
+            # No connection, or a subscription with broken keys: go on with the next phone.
+            log.warning("Push failed: %s", type(exc).__name__)
     db.commit()
     return sent

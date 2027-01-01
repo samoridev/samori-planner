@@ -3,8 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#06231a">
-  <meta name="color-scheme" content="dark">
+  {% set look = look() -%}
+  {% if look == "auto" -%}
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+  {%- else -%}
+  <meta name="theme-color" content="{{ '#101010' if look == 'dark' else '#ffffff' }}">
+  {%- endif %}
+  <meta name="color-scheme" content="{{ 'light dark' if look == 'auto' else look }}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,10 +20,11 @@
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "historyCacheSize": 0, "scrollIntoViewOnBoost": false}'>
   <title>{% block title %}برنامه‌ی روزانه{% endblock %}</title>
   <link rel="manifest" href="/app/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/app/static/icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/app/static/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/app/static/icons/app-touch.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/app/static/icons/app-32.png">
   <link rel="preload" href="/app/static/fonts/estedad-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app/static/css/app.css?v={{ version }}">
+  {% if look != "light" %}<link rel="stylesheet" href="/app/static/css/dark.css?v={{ version }}"{% if look == "auto" %} media="(prefers-color-scheme: dark)"{% endif %}>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-tz="{{ clock_tz() }}"{% block body_attrs %}{% endblock %}>

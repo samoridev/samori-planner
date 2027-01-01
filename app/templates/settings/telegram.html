@@ -6,7 +6,7 @@
     {% if p.telegram_bot %}<p class="mono-line" dir="ltr">@{{ p.telegram_bot }}</p>{% endif %}
     <p class="muted small">پشتیبان شبانه به این ربات فرستاده می‌شود. نسخه‌ی تلگرام یادآورها را در بخش یادآورها روشن کن.</p>
     <form method="post" action="/app/settings/telegram/disconnect" hx-post="/app/settings/telegram/disconnect" hx-target="#telegram" hx-swap="outerHTML">
-      <button class="btn danger" type="submit">قطع اتصال</button>
+      <button class="btn danger" type="submit" data-confirm="مطمئنی؟ قطع کن">قطع اتصال</button>
     </form>
   {% else %}
     <p class="muted small">ربات خودت را وصل کن تا پشتیبان‌ها و یادآورها در تلگرام هم برسند. کلید ربات را از ربات ساخت ربات‌های تلگرام بگیر. شناسه‌ی چت، عدد حساب خودت است.</p>

@@ -84,6 +84,9 @@ def exercise_page(request: Request, exercise_id: str, db: Session = Depends(get_
     topic = practice.catalog().topics[ex.topic_id]
     prog = practice.progress_map(db).get(ex.id)
     index = topic.exercises.index(ex)
+    is_review = bool(prog and prog.due and prog.due <= today())
+    # A review is from memory: the editor starts empty again, not with the old answer in it.
+    start_code = prog.last_code if prog and prog.last_code and not is_review else ex.starter
     return render(
         request,
         "exercise.html",
@@ -95,7 +98,8 @@ def exercise_page(request: Request, exercise_id: str, db: Session = Depends(get_
             "prog": prog,
             "locked": not _topic_open(states, topic),
             "next": _neighbours(ex),
-            "is_review": bool(prog and prog.due and prog.due <= today()),
+            "is_review": is_review,
+            "start_code": start_code,
             "ai_ready": ai.ready(p) and ex.kind == "code",
             "ex_data": {
                 "id": ex.id,

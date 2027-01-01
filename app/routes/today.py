@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import agenda, clock, dates, planner, practice, prefs
 from app.auth import require_page_login
 from app.db import get_db
-from app.models import DONE, Block, Day, Routine, Task
+from app.models import DONE, SKIPPED, Block, Day, Routine, Task
 from app.web import back, day_url, is_htmx, not_found, now_local, parse_day, render, today
 
 router = APIRouter(dependencies=[Depends(require_page_login)])
@@ -32,8 +32,9 @@ def _week(db: Session, d: date) -> list[dict]:
             if day.is_rest:
                 state = "rest"
             elif day.blocks:
-                done = sum(b.status == DONE for b in day.blocks)
-                state = "full" if done == len(day.blocks) else ("part" if done else "")
+                counted = [b for b in day.blocks if b.status != SKIPPED]  # the same count as the ring
+                done = sum(b.status == DONE for b in counted)
+                state = "full" if counted and done == len(counted) else ("part" if done else "")
         out.append({
             "date": x,
             "letter": dates.WEEKDAY_LETTERS[x.weekday()],
@@ -72,7 +73,8 @@ def _common(db: Session, day: Day | None, d: date) -> dict:
     }
 
 
-def day_page(request: Request, db: Session, d: date):
+def day_page(request: Request, db: Session, d: date, add: dict | None = None, status_code: int = 200):
+    """One day. `add` is a new block that could not be saved: what was typed, and why."""
     t = today()
     day = planner.ensure_day(db, d) if d >= t else planner.get_day(db, d)
     p = prefs.get_all(db)
@@ -89,6 +91,8 @@ def day_page(request: Request, db: Session, d: date):
         next_week=day_url(d + timedelta(days=7)),
         routines=planner.routines_for(db, d),
         events=agenda.for_day(db, d),
+        left_over=planner.left_over(db, t) if d == t else [],
+        add=add or {},
         kinds=planner.KIND_LABELS,
         practice={
             "next": next_ex,
@@ -100,7 +104,7 @@ def day_page(request: Request, db: Session, d: date):
         },
         tab="today",
     )
-    return render(request, "today.html", ctx)
+    return render(request, "today.html", ctx, status_code)
 
 
 @router.get("/app/")
@@ -132,6 +136,7 @@ def toggle_rest(value: str, rest: str = Form("1"), db: Session = Depends(get_db)
 
 @router.post("/app/day/{value}/blocks")
 def add_block(
+    request: Request,
     value: str,
     title: str = Form(...),
     kind: str = Form("other"),
@@ -151,8 +156,10 @@ def add_block(
             planner.add_template_block(db, title, kind, start_t, end_t, mask, from_date=today(), also=day)
         else:
             planner.add_block(db, day, title, kind, start_t, end_t)
-    except (planner.PlannerError, ValueError):
-        pass  # the form's own validation stops this; nothing to save
+    except ValueError as exc:  # a PlannerError carries a message to show; a broken time does not
+        error = str(exc) if isinstance(exc, planner.PlannerError) else "ساعت نامعتبر است."
+        add = {"title": title, "kind": kind, "start": start, "end": end, "repeat": repeat, "days": days}
+        return day_page(request, db, d, add={**add, "error": error}, status_code=422)
     return back(day_url(d))
 
 
@@ -270,7 +277,7 @@ def task_add(
 
 
 @router.post("/app/tasks/{task_id}/{action}")
-def task_act(request: Request, task_id: int, action: str, db: Session = Depends(get_db)):
+def task_act(request: Request, task_id: int, action: str, where: str = Form(""), db: Session = Depends(get_db)):
     task = _task_or_404(db, task_id)
     day, group = task.day, _group_of(task)
     if action == "toggle":
@@ -284,6 +291,8 @@ def task_act(request: Request, task_id: int, action: str, db: Session = Depends(
         planner.move_task_to_next_day(db, task)
     else:
         raise not_found()
+    if where == "today":  # from the card with tasks left over from earlier days
+        return back("/app/")
     return _tasks_response(request, db, day, group)
 
 
