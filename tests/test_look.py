@@ -72,6 +72,12 @@ def test_every_scene_is_saved_and_its_files_exist(auth, scene):
     assert (STATIC / "img" / f"pick-{scene}.webp").is_file()
 
 
+def test_settings_say_whose_sun_it_is(auth):
+    assert "خورشید در نیویورک" in auth.get("/app/settings").text
+    clock.set_mode("jalali")
+    assert "خورشید در تهران" in auth.get("/app/settings").text
+
+
 def test_every_picture_in_the_styles_exists():
     for sheet in (STATIC / "css").glob("*.css"):
         for path in re.findall(r'url\("(\.\./img/[^"]+)"\)', sheet.read_text(encoding="utf-8")):

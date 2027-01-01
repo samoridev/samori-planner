@@ -41,6 +41,7 @@ def _context(db: Session) -> dict:
         "mode": clock.current(),
         "looks": look.LOOKS,
         "scenes": look.SCENES,
+        "sun_city": clock.current().city,
         "modes": [(m, clock.preview(m)) for m in clock.MODES.values()],
     }
 
