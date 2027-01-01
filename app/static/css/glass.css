@@ -1,0 +1,167 @@
+/* Scenes "sky" (mountains) and "silk" (soft light): glass cards over a picture that stays still.
+   Loaded after app.css (and dark.css). The night values are in glass-dark.css.
+
+   Words lie on pictures here, so the greys are darker than in app.css: every text was measured
+   against the pixels behind it and keeps at least 4.5:1. Measure again after changing a colour,
+   an opacity or a picture. The bright blue (--human) still only means "a person decides here";
+   --accent is the scene's own colour for everything that is chosen or done.
+
+   The pictures are painted by code and kept for a year: give a changed one a new name. */
+
+:root {
+  --r: 18px; --r-sm: 12px;
+  --card: rgb(255 255 255 / .7);
+  --soft: rgb(255 255 255 / .52);
+  --mist: rgb(255 255 255 / .55);
+  --press: rgb(40 56 110 / .13);
+  --solid: #fff;  /* things that open on top of words */
+  --line: rgb(255 255 255 / .62);  /* edge of the glass */
+  --rule: rgb(40 56 110 / .11);  /* lines inside a card */
+  --field: rgb(52 66 110 / .3);
+  --ink: #171a24; --muted: #3b4457; --faint: #434c60;
+  --main: #1b2030; --main-press: #2b3247;
+  --human-text: #1a4fd0;
+  --accent: #4a51c9; --accent-2: #9a3fae; --on-accent: #fff; --flame: #d65a06; --star: #b87800; --met: #12805c;
+  --k-python: #4a51c9; --k-portfolio: #0b7c68; --k-jobs: #a85405; --k-freelance: #9a3fae; --k-health: #c22f58; --k-other: #5d6880;
+  --other: #a9b7dc;
+  --blur: blur(14px) saturate(160%);  /* written out next to -webkit-: older iPhones take no variable there */
+  --lift: inset 0 1px 0 rgb(255 255 255 / .75), 0 14px 30px -20px rgb(24 34 84 / .45);
+  --bar: rgb(255 255 255 / .6); --bar-2: rgb(255 255 255 / .48);
+  --tabs: rgb(255 255 255 / .74); --tab-on: rgb(255 255 255 / .78); --seg-on: rgb(255 255 255 / .88);
+  --hero-2: #2c3346;
+  --good: #045c37;
+  --tab-bottom: max(12px, calc(var(--safe-bottom) - 10px));
+}
+
+/* --zenith: the deepest blue, behind the white clock of the iPhone. --ground: under the picture. */
+:root[data-sky="morning"] { --picture: url("../img/view-morning.webp"); --zenith: #5072aa; --ground: #e9edf5; --now-1: rgb(34 46 96 / .88); --now-2: rgb(88 62 112 / .86); }
+:root[data-sky="day"] { --picture: url("../img/view-day.webp"); --zenith: #3f74b5; --ground: #e4f0f8; --now-1: rgb(16 40 88 / .88); --now-2: rgb(32 74 128 / .86); }
+:root[data-sky="evening"] { --picture: url("../img/view-evening.webp"); --zenith: #4b4a8f; --ground: #eadbe6; --hero-2: #1b1f2e; --now-1: rgb(44 30 88 / .88); --now-2: rgb(116 50 100 / .86); }
+:root[data-scene="silk"] { --picture: url("../img/silk-light.webp"); --zenith: #4b4fae; --ground: #f4f5fe; --now-1: rgb(32 36 92 / .88); --now-2: rgb(92 52 130 / .86); }
+
+html { background: var(--ground); }
+body { background: transparent; }
+.scene { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: -1; background: var(--picture) 50% 0 / cover no-repeat; }
+body::before { background: linear-gradient(var(--zenith) 58%, color-mix(in srgb, var(--zenith) 45%, #fff)); }
+
+/* Between two pages the picture must not blink: a plain cross-fade, both halves the same length. */
+::view-transition-old(root) { animation: fade-out .18s linear both; }
+::view-transition-new(root) { animation: fade-in .18s linear both; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- Glass ---------- */
+
+.card, .block-body, .stat-row, .kpis, .mini-grid, .segmented, .week, .review-link, .bubble, .ring-wrap {
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: var(--blur);
+}
+.card, .block-body, .stat-row, .kpis, .mini-grid, .segmented, .week, .review-link { box-shadow: var(--lift); }
+.segmented, .week { background: var(--card); border: 1px solid var(--line); }
+/* every piece of glass is its own layer: one with an open menu has to come to the front */
+.block-body { position: relative; }
+:is(.card, .block-body):has(details.task-menu[open]) { z-index: 6; }
+.task-menu-body { background: var(--solid); border-color: var(--rule); }
+
+.topbar {
+  border: 0; background: linear-gradient(var(--bar), var(--bar-2));
+  -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
+}
+.set-index { border: 0; background: linear-gradient(var(--bar-2), var(--bar)); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
+.set-index a { background: var(--card); }
+
+.tabbar {
+  inset-inline: 12px; bottom: var(--tab-bottom); max-width: 560px; margin-inline: auto; padding: 5px;
+  border: 1px solid var(--line); border-radius: 28px; background: var(--tabs); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 16px 34px -14px rgb(20 30 80 / .5);
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+}
+.tab { min-height: 52px; border-radius: 23px; }
+.tab.on { background: var(--tab-on); color: var(--accent); }
+.tab.on::before { display: none; }
+.composer { bottom: calc(var(--tab-bottom) + 76px); }
+.toast { bottom: calc(var(--tab-bottom) + 78px); }
+
+/* Words that stand on the picture itself */
+.hero :is(.eyebrow, .date-sub) { color: var(--hero-2); }
+.page > :is(p, .note, .muted), .plans > p, .quiet-action .link-btn, .ex-nav .btn.ghost { padding: 8px 14px; border-radius: var(--r-sm); background: var(--card); color: var(--muted); }
+.quiet-action { gap: 8px; }
+.period-nav .icon-btn { background: var(--card); }
+
+/* ---------- Lines inside the cards ---------- */
+
+.stat-row, .kpis, .mini-grid { gap: 0; background: var(--card); }
+.stat, .kpi, .mini { background: transparent; }
+.stat + .stat, :is(.kpi, .mini):nth-child(even) { border-inline-start: 1px solid var(--rule); }
+:is(.kpi, .mini):nth-child(n + 3) { border-top: 1px solid var(--rule); }
+.task + .task, .routine + .routine, .plan + .plan, .left-list li + li, .plan-tasks, .rest-form, .ai-meta, .row,
+:is(.topic-list, .exercise-list, .link-list) li + li { border-color: var(--rule); }
+.edit-item, .plan-edit > form, .act, .ai-points li, .ai-list li, .code-block, .example { border-color: var(--rule); }
+.edit-item[open] > summary { border-color: var(--rule); }
+
+.pill-link, .btn:not(.primary, .ghost, .danger) { background: var(--mist); border-color: var(--line); }
+.btn.ghost:active, .icon-btn:active, .tab:active, .wd:active, .week-nav:active { background: var(--press); }
+.icon-btn { border-color: var(--line); }
+.icon-btn.top-settings.on { background: var(--card); }
+.task-add .input.slim { background: var(--soft); }
+.stepper .plus { background: var(--press); }
+
+/* ---------- Week, ring, timeline ---------- */
+
+.week { margin-inline: 0; padding: 5px 2px; border-radius: 20px; }
+.wd { border-radius: 14px; }
+.segmented { border-radius: 16px; }
+.segmented a { border-radius: 12px; }
+.segmented a.on { background: var(--seg-on); }
+
+.ring-wrap { border-radius: 50%; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.ring circle { stroke-width: 4; }
+
+.block-rail::before { width: 2px; background: rgb(255 255 255 / .7); }
+.dot { border-color: var(--k); background: var(--solid); }
+.s-done .dot { background: var(--k); color: var(--on-accent); }
+.is-now .dot, .s-active .dot { box-shadow: 0 0 0 4px rgb(255 255 255 / .7); }
+.is-now .block-body, .s-active .block-body { border: 1.5px solid color-mix(in srgb, var(--k) 70%, transparent); }
+.block .kind-chip { background: color-mix(in srgb, var(--k) 13%, rgb(255 255 255 / .6)); color: color-mix(in srgb, var(--k) 78%, #000); }
+
+/* ---------- The "now" card ---------- */
+
+.now { border-radius: 20px; }
+.now:not(.next, .finished) {
+  background: linear-gradient(120deg, var(--now-1), var(--now-2));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), inset 0 1px 0 rgb(255 255 255 / .22), 0 20px 36px -20px rgb(16 20 60 / .7);
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: var(--blur);
+}
+.now:not(.next, .finished) :is(.now-left, .now-time) { color: #eef1fb; }
+.now:not(.next, .finished) .now-label { color: #dbe5ff; }
+.now:is(.next, .finished) { background: var(--card); box-shadow: var(--lift); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: var(--blur); }
+.finished-icon { color: var(--accent); }
+
+/* ---------- A little colour: what is done, solved, chosen ---------- */
+
+.ring stop:first-child { stop-color: var(--accent-2); }
+.ring stop:last-child { stop-color: var(--accent); }
+:is(.task, .routine, .plan).done .tick { background: var(--k, var(--accent)); color: var(--on-accent); }
+.topic.complete .topic-state, .exercise-link.solved .ex-num, .level.current .level-num, .cta-go { background: var(--accent); color: var(--on-accent); }
+.card.cta { border-color: var(--line); }
+.gdot { background: var(--press); }
+.gdot.on { background: var(--accent); }
+:is(.streak, .stat-icon).on .ico { color: var(--flame); }
+.task-star { color: var(--star); }
+.switch:checked { background: var(--accent); }
+.switch:checked::before { background: #fff; }
+.mode-choice input:checked + .mode-body { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.lg-coding, .stack .coding { background: linear-gradient(var(--accent-2), var(--accent)); }
+.col-bar, .bar { background: var(--press); }
+.bar > i { background: linear-gradient(270deg, var(--accent), var(--accent-2)); }
+.bar.double > .planned { background: color-mix(in srgb, var(--k) 26%, transparent); }
+.bar.double > .actual { background: var(--k); }
+.target.met .bar > i { background: var(--met); }
+
+/* ---------- Login ---------- */
+
+.auth-box { padding: 30px 22px 26px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--lift); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: var(--blur); }
+
+/* "Reduce transparency" on the phone: the same page with cards you cannot see through */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --card: var(--solid); --soft: var(--solid); --tabs: var(--solid); --bar: var(--solid); --bar-2: var(--solid); }
+}

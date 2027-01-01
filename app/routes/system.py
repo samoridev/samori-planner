@@ -90,7 +90,7 @@ def service_worker():
 @router.get("/app/offline", include_in_schema=False)
 def offline_page(request: Request):
     """Kept on the phone by the service worker and shown when a page cannot be reached. Holds no data."""
-    return render(request, "offline.html")
+    return render(request, "offline.html", {"fixed_scene": "plain"})
 
 
 @router.get("/app/health")

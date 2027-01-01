@@ -251,6 +251,7 @@ def test_a_review_exercise_starts_without_the_old_answer(auth, db):
 
 
 def test_the_look_can_be_light_dark_or_as_the_phone_is(auth):
+    auth.post("/app/settings/look", data={"scene": "plain", "look": "light"})
     page = auth.get("/app/").text
     assert "dark.css" not in page and 'content="#ffffff"' in page
     auth.post("/app/settings/look", data={"look": "dark"})

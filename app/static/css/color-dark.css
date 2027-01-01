@@ -1,0 +1,10 @@
+/* The dark values of color.css. Loaded last, always or only when the phone is dark. */
+
+:root {
+  --muted: #b3bbc8; --faint: #a0a9b8;
+  --accent: #a3a9ff; --accent-2: #dc9bec; --on-accent: #14162b; --flame: #ff9d4d; --star: #ffcf5c; --met: #58d3a0;
+  --k-python: #a3a9ff; --k-freelance: #dc9bec; --k-jobs: #eea24e;
+  --press: #2b2d3b; --other: #555d80;
+  --paper: #101010; --light-1: #23274f; --light-2: #3a241f;
+  --tint: 7%; --edge-tint: 28%;
+}

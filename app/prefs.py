@@ -17,6 +17,8 @@ DEFAULTS: dict[str, Any] = {
     "calendar": "gregorian",
     # "light" (like samori.tech), "dark", or "auto" (as the phone is). See app/look.py.
     "look": "light",
+    # The design: "sky", "silk", "color" or "plain". See app/look.py.
+    "scene": "sky",
     # Reminders
     "remind_blocks": True,
     "remind_lead_min": 0,  # minutes before a block starts

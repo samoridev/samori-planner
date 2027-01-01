@@ -2,15 +2,29 @@
 <section class="card set" id="look">
   <h2 class="set-title">ظاهر</h2>
   <form class="mode-form" method="post" action="/app/settings/look">
-    <div class="mode-choices three">
-      {% for key, label in looks.items() %}
-      <label class="mode-choice">
-        <input type="radio" name="look" value="{{ key }}"{% if key == p.look %} checked{% endif %}>
-        <span class="mode-body"><strong>{{ label }}</strong></span>
-      </label>
-      {% endfor %}
-    </div>
-    <p class="muted small">«مثل گوشی» یعنی وقتی آیفون شب‌ها تیره می‌شود، اپ هم تیره شود.</p>
-    <button class="btn wide" type="submit">ذخیره</button>
+    <fieldset class="mode-set">
+      <legend class="field-label">طرح</legend>
+      <div class="mode-choices scenes">
+        {% for key, label in scenes.items() %}
+        <label class="mode-choice">
+          <input type="radio" name="scene" value="{{ key }}"{% if key == p.scene %} checked{% endif %}>
+          <span class="mode-body"><img src="/app/static/img/pick-{{ key }}.webp" alt="" width="320" height="300" loading="lazy"><strong>{{ label }}</strong></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset class="mode-set">
+      <legend class="field-label">روشنایی</legend>
+      <div class="mode-choices three">
+        {% for key, label in looks.items() %}
+        <label class="mode-choice">
+          <input type="radio" name="look" value="{{ key }}"{% if key == p.look %} checked{% endif %}>
+          <span class="mode-body"><strong>{{ label }}</strong></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="muted small">«مثل گوشی» یعنی وقتی آیفون تیره می‌شود، اپ هم تیره شود. در طرح «کوه و آسمان» منظره با طلوع و غروب خورشید عوض می‌شود و شب‌ها همیشه تیره است.</p>
+    <button class="btn primary wide" type="submit">ذخیره</button>
   </form>
 </section>

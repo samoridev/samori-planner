@@ -40,7 +40,7 @@ EXERCISE_KIND_LABELS = {
 env.globals["exercise_kinds"] = EXERCISE_KIND_LABELS
 # The app's clock for the page scripts ("45 minutes left"), which must not use the phone's own.
 env.globals["clock_tz"] = lambda: clock.tz().key
-env.globals["look"] = look.current
+env.globals["look_page"] = look.page
 
 
 def now_local() -> datetime:

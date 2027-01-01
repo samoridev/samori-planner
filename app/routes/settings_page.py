@@ -40,6 +40,7 @@ def _context(db: Session) -> dict:
         "mask_days": planner.mask_days,
         "mode": clock.current(),
         "looks": look.LOOKS,
+        "scenes": look.SCENES,
         "modes": [(m, clock.preview(m)) for m in clock.MODES.values()],
     }
 
@@ -68,8 +69,10 @@ def _time_or(value: str, fallback: str) -> str:
 
 
 @router.post("/app/settings/look")
-def save_look(choice: str = Form("light", alias="look"), db: Session = Depends(get_db)):
-    prefs.set_many(db, {"look": look.set_look(choice)})
+def save_look(
+    choice: str = Form("light", alias="look"), scene: str = Form(""), db: Session = Depends(get_db)
+):
+    prefs.set_many(db, {"look": look.set_look(choice), "scene": look.set_scene(scene or look.scene())})
     return back("/app/settings#look")
 
 

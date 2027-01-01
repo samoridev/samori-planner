@@ -61,7 +61,7 @@ def cache_rule(request: Request) -> str:
         return "private, no-cache"
     if config.settings.version == "dev":
         return "no-cache"
-    if "v" in request.query_params or path.startswith(("/app/static/fonts/", "/app/static/icons/")):
+    if "v" in request.query_params or path.startswith(("/app/static/fonts/", "/app/static/icons/", "/app/static/img/")):
         return "public, max-age=31536000, immutable"
     return "public, max-age=3600"
 
@@ -76,7 +76,7 @@ async def lifespan(app: FastAPI):
         planner.seed_defaults(session)
         push.import_legacy_file(session, settings.data_dir)
         clock.load(session)  # Gregorian on New York time, or Jalali on Tehran time
-        look.load(session)  # light, dark, or as the phone is
+        look.load(session)  # the design, and light, dark or as the phone is
     system.wrong_logins.clear()
     task = asyncio.create_task(scheduler.loop()) if settings.scheduler_enabled else None
     yield

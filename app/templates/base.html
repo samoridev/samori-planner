@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+{% set ui = look_page(fixed_scene|default("")) %}
+<html lang="fa" dir="rtl" data-scene="{{ ui.scene }}"{% if ui.sky %} data-sky="{{ ui.sky }}" data-sky-end="{{ ui.sky_end }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  {% set look = look() -%}
-  {% if look == "auto" -%}
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+  {% if ui.look == "auto" -%}
+  <meta name="theme-color" content="{{ ui.theme[0] }}" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="{{ ui.theme[1] }}" media="(prefers-color-scheme: dark)">
   {%- else -%}
-  <meta name="theme-color" content="{{ '#101010' if look == 'dark' else '#ffffff' }}">
+  <meta name="theme-color" content="{{ ui.theme[1] if ui.look == 'dark' else ui.theme[0] }}">
   {%- endif %}
-  <meta name="color-scheme" content="{{ 'light dark' if look == 'auto' else look }}">
+  <meta name="color-scheme" content="{{ 'light dark' if ui.look == 'auto' else ui.look }}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,11 +23,13 @@
   <link rel="apple-touch-icon" href="/app/static/icons/app-touch.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/app/static/icons/app-32.png">
   <link rel="preload" href="/app/static/fonts/estedad-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/app/static/css/app.css?v={{ version }}">
-  {% if look != "light" %}<link rel="stylesheet" href="/app/static/css/dark.css?v={{ version }}"{% if look == "auto" %} media="(prefers-color-scheme: dark)"{% endif %}>{% endif %}
+  {% for sheet, media in ui.sheets -%}
+  <link rel="stylesheet" href="/app/static/css/{{ sheet }}.css?v={{ version }}"{% if media %} media="{{ media }}"{% endif %}>
+  {% endfor -%}
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-tz="{{ clock_tz() }}"{% block body_attrs %}{% endblock %}>
+{% if ui.scene in ("sky", "silk") %}<div class="scene" aria-hidden="true"></div>{% endif %}
 {% block body %}{% endblock %}
 <script src="/app/static/vendor/htmx.min.js?v=2.0.11" defer></script>
 <script type="module" src="/app/static/js/app.js?v={{ version }}"></script>

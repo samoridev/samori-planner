@@ -121,7 +121,9 @@ function tick() {
   document.querySelectorAll("[data-since]").forEach((el) => {
     el.textContent = durationFa((now - new Date(el.dataset.since)) / 60000);
   });
-  if (over) refreshNow();
+  // the sky behind the page moves on: morning, day, evening, night
+  const skyEnd = document.documentElement.dataset.skyEnd;
+  if (over || (skyEnd && now >= new Date(skyEnd))) refreshNow();
 }
 
 markSeen();

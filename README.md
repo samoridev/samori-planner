@@ -60,8 +60,10 @@ my own server at `samori.tech/app` for near-zero monthly cost.
   Tehran time. It decides what "today" is, when every reminder fires, how dates are written
   (the other calendar sits on its own line below) and what the assistant is told. Saved times
   keep their numbers: a 09:00 block is 09:00 on the new clock.
-- **Look.** The same as [samori.tech](https://samori.tech): white paper, near-black ink, thin
-  lines. Dark, or dark when the phone is dark, is one tap away in Settings.
+- **Look.** Four designs to choose from in Settings, each light, dark, or as the phone is:
+  *mountains* (glass cards over a landscape whose sky follows the real sunrise and sunset, always
+  dark at night), *soft light*, *a little colour*, and *plain* black and white like
+  [samori.tech](https://samori.tech).
 - **Settings.** The look, the calendar and clock, every reminder and its time, routines, the day template with weekdays per
   block, rest days, weekly targets, practice goal and level, Telegram, AI (text model, voice
   model, daily cap, monthly budget, spend so far), and backups.
@@ -112,7 +114,7 @@ app/
   journal.py      journal entries and moods
   assistant.py    the assistant: prompt with a calendar table, checked actions, undo
   clock.py        the calendar mode: its time zone, "today", dates in that calendar
-  look.py         light, dark, or as the phone is
+  look.py         the four designs, light or dark, and the sky by the hour
   scheduler.py    which reminders are due now; deliver; nightly backup
   practice.py     content loader + spaced repetition + level unlocking
   ai.py           OpenRouter client: structured output, speech to text, cache, limits,
@@ -128,7 +130,7 @@ scripts/          check_content, restore_backup, make_password_hash, make_vapid_
 evals/            fixed learner submissions + a runner that scores each model's feedback
 tests/            pytest: routes, planner, plans, journal, assistant, voice, practice, progress,
                   settings, scheduler, backup, AI, evals; test_robustness.py holds the faults
-                  found in the review of January 2027, one test each
+                  found in the review of January 2027, one test each; test_look.py the designs
 ```
 
 ### Decisions
@@ -160,9 +162,17 @@ tests/            pytest: routes, planner, plans, journal, assistant, voice, pra
   first (`getMe`, OpenRouter's `/key`), stored server-side, never sent back to the page and
   never included in backups.
 
-- **The look is the website's.** `static/css/app.css` holds every colour as a variable;
-  `dark.css` only gives those variables other values. One blue means "a person decides here"
-  (start or finish the running block, undo what the assistant did) and is used for nothing else.
+- **The designs are layers.** `static/css/app.css` is the plain design and holds every colour as
+  a variable; `dark.css` only gives those variables other values. `glass.css` (mountains, soft
+  light) and `color.css` go on top, each with its own `-dark` file, and `look.py` decides which
+  sheets a page gets. One bright blue means "a person decides here" (start or finish the running
+  block, undo what the assistant did) in every design; indigo and violet are decoration. Text on
+  glass was measured against the pixels behind it and keeps at least 4.5:1: measure again after
+  changing a colour or a picture. The pictures in `static/img/` are painted by code, 8 to 20 KB
+  each, and cached for a year, so a changed picture needs a new name.
+- **The sky is worked out, not fetched.** `look.sky()` takes sunrise and sunset from a short
+  formula for the city of the active clock (New York or Tehran), right to a few minutes. The page
+  carries the time of the next change and reloads itself then, unless something is half typed.
   The status bar of an installed iPhone app always has a white clock, so the page draws a dark
   strip behind it.
 - **Honest numbers.** A block left running overnight is closed at its planned end, work blocks

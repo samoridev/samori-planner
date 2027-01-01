@@ -36,7 +36,7 @@
   --field: #d7dae0;  /* borders of things you can fill in or tick */
   --ink: #1c1d1f;
   --muted: #646d7a;
-  --faint: #6f7886;  /* the lightest grey small text may have: 4.5:1 */
+  --faint: #697280;  /* the lightest grey small text may have: 4.5:1 */
   --main: #1c1d1f;  /* main button, what is chosen, what is done */
   --main-press: #2e3238;
   --on-main: #fff;
@@ -161,7 +161,7 @@ button { font: inherit; color: inherit; }
   position: fixed; inset-inline: 0; bottom: 0; z-index: 30;
   display: flex; justify-content: center;
   padding: 6px 8px calc(6px + var(--safe-bottom));
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
   border-top: 1px solid var(--line);
@@ -193,7 +193,8 @@ button { font: inherit; color: inherit; }
 .ring { width: 88px; height: 88px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 3.4; stroke-linecap: round; }
 .ring-bg { stroke: var(--press); }
-.ring-fg { stroke: var(--main); transition: stroke-dasharray .6s var(--ease); }
+.ring stop { stop-color: var(--main); } /* the gradient itself is in summary.html; the scenes colour its two ends */
+.ring-fg { transition: stroke-dasharray .6s var(--ease); }
 .ring-fg.zero { stroke: transparent; }
 .ring-label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.25; }
 .ring-label strong { font-size: 19px; font-weight: 700; }
@@ -737,6 +738,11 @@ details > summary::-webkit-details-marker { display: none; }
 /* Two or three big choices (calendar, look) */
 .mode-form { display: grid; gap: 12px; }
 .mode-choices { display: grid; gap: 8px; }
+.mode-set { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.mode-set legend { padding: 0; margin-bottom: 8px; }
+.mode-choices.scenes { grid-template-columns: 1fr 1fr; }
+.mode-choices.scenes .mode-body { gap: 6px; padding: 6px 6px 7px; text-align: center; }
+.mode-choices.scenes img { width: 100%; height: auto; border-radius: 8px; }
 .mode-choices.three { grid-template-columns: repeat(3, 1fr); }
 .mode-choices.three .mode-body { text-align: center; padding-inline: 4px; }
 .mode-choice { position: relative; cursor: pointer; }

@@ -1,0 +1,56 @@
+/* Scene "color": the plain page with a little colour. Loaded after app.css (and dark.css); the dark
+   values are in color-dark.css. Each kind of work has its own tint, and a soft light lies behind the
+   title. The bright blue (--human) still only means "a person decides here". */
+
+:root {
+  --r: 16px; --r-sm: 12px;
+  --muted: #535c6c; --faint: #5b6475;
+  --accent: #4a51c9; --accent-2: #9a3fae; --on-accent: #fff; --flame: #d65a06; --star: #b87800; --met: #12805c;
+  --k-python: #4a51c9; --k-freelance: #9a3fae; --k-jobs: #a85405;
+  --press: #e8eaf5; --other: #c0c8e8;
+  --paper: #fff; --light-1: #e3e7ff; --light-2: #ffe9df;
+  --tint: 5%; --edge-tint: 20%;
+}
+
+body {
+  background: radial-gradient(120% 340px at 85% var(--safe-top), var(--light-1), transparent 70%), radial-gradient(90% 300px at 0 var(--safe-top), var(--light-2), transparent 72%), var(--paper);
+  background-repeat: no-repeat;
+}
+.topbar { background: color-mix(in srgb, var(--paper) 72%, transparent); }
+
+.block-body { background: color-mix(in srgb, var(--k) var(--tint), var(--card)); border-color: color-mix(in srgb, var(--k) var(--edge-tint), var(--card)); }
+.is-now .block-body, .s-active .block-body { border-color: var(--k); }
+.block .kind-chip { background: color-mix(in srgb, var(--k) 13%, var(--card)); color: color-mix(in srgb, var(--k) 82%, var(--ink)); }
+.dot { border-color: var(--k); }
+.s-done .dot { background: var(--k); color: var(--on-accent); }
+.is-now .dot, .s-active .dot { background: var(--human); border-color: transparent; }
+
+.now { border-radius: 18px; }
+.now:not(.next, .finished) { background: linear-gradient(120deg, #232a63, #55327c); box-shadow: none; }
+.now:not(.next, .finished) :is(.now-left, .now-time) { color: #e4e8f8; }
+.now:not(.next, .finished) .now-label { color: #cbd8ff; }
+.finished-icon { color: var(--accent); }
+
+.wd.sel, .topic.complete .topic-state, .exercise-link.solved .ex-num, .level.current .level-num, .cta-go { background: var(--accent); color: var(--on-accent); }
+.wd.sel :is(.wd-letter, .wd-num) { color: var(--on-accent); }
+.wd.sel.part .wd-dot { box-shadow: inset 0 0 0 1.5px var(--on-accent); }
+.wd.sel:is(.full, .rest) .wd-dot { background: var(--on-accent); }
+:is(.task, .routine, .plan).done .tick { background: var(--k, var(--accent)); color: var(--on-accent); }
+.card.cta { border-color: color-mix(in srgb, var(--accent) 45%, var(--card)); }
+.tab.on { color: var(--accent); }
+.tab.on::before { background: var(--accent); }
+.ring circle { stroke-width: 4; }
+.ring stop:first-child { stop-color: var(--accent-2); }
+.ring stop:last-child { stop-color: var(--accent); }
+.gdot.on { background: var(--accent); }
+:is(.streak, .stat-icon).on .ico { color: var(--flame); }
+.task-star { color: var(--star); }
+.switch:checked { background: var(--accent); }
+.switch:checked::before { background: var(--on-accent); }
+.mode-choice input:checked + .mode-body { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.lg-coding, .stack .coding { background: linear-gradient(var(--accent-2), var(--accent)); }
+.bar > i { background: linear-gradient(270deg, var(--accent), var(--accent-2)); }
+.bar.double > .planned { background: color-mix(in srgb, var(--k) 26%, transparent); }
+.bar.double > .actual { background: var(--k); }
+.target.met .bar > i { background: var(--met); }

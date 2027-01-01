@@ -1,0 +1,42 @@
+/* The night values of glass.css: always with the dark look, always after sunset in the scene "sky",
+   or only when the phone is dark. Loaded last. */
+
+:root, :root[data-sky], :root[data-scene="silk"] {
+  --card: rgb(22 29 60 / .6);
+  --soft: rgb(22 29 60 / .46);
+  --mist: rgb(150 170 255 / .13);
+  --press: rgb(170 185 255 / .18);
+  --solid: #1a2246;
+  --line: rgb(190 205 255 / .16);
+  --rule: rgb(190 205 255 / .13);
+  --field: rgb(190 205 255 / .36);
+  --ink: #f3f5fd; --muted: #c6cee6; --faint: #b8c1dd;
+  --main: #f3f5fd; --main-press: #dfe4f5; --on-main: #141a33;
+  --human-text: #b9ceff; --human-soft: rgb(120 155 255 / .2);
+  --accent: #a3a9ff; --accent-2: #dc9bec; --on-accent: #141a33; --flame: #ff9d4d; --star: #ffcf5c; --met: #58d3a0;
+  --k-python: #b6bbff; --k-portfolio: #58d3b8; --k-jobs: #f5b263; --k-freelance: #dc9bec; --k-health: #fb94ad; --k-other: #b3bcd6;
+  --good: #7fdcae; --good-soft: rgb(90 220 160 / .16);
+  --bad: #ffb0a8; --bad-soft: rgb(255 130 120 / .17);
+  --warn: #f7c784; --warn-soft: rgb(255 190 100 / .16);
+  --other: #5a689c;
+  --lift: inset 0 1px 0 rgb(200 212 255 / .14), 0 16px 32px -22px #000;
+  --bar: rgb(10 16 38 / .66); --bar-2: rgb(10 16 38 / .54);
+  --tabs: rgb(20 26 54 / .86); --tab-on: rgb(160 178 255 / .15); --seg-on: rgb(150 170 255 / .24);
+  --hero-2: #d3daf0;
+  --now-1: rgb(44 60 140 / .78); --now-2: rgb(92 58 150 / .72);
+}
+:root[data-sky] { --picture: url("../img/view-night.webp"); --zenith: #0a1026; --ground: #0b1024; }
+:root[data-scene="silk"] { --picture: url("../img/silk-dark.webp"); --zenith: #0d1022; --ground: #0b0d18; }
+
+body::before { background: var(--zenith); }
+.tick, .input, .chip-check span { background: rgb(150 170 255 / .09); }
+select.input option { background: var(--solid); }
+.chip-check input:checked + span { background: var(--main); }
+.ring-bg { stroke: rgb(190 205 255 / .2); }
+.block-rail::before { background: rgb(190 205 255 / .25); }
+.is-now .dot, .s-active .dot { box-shadow: 0 0 0 4px rgb(160 178 255 / .25); }
+.block .kind-chip { background: color-mix(in srgb, var(--k) 18%, transparent); color: var(--k); }
+.segmented a.on { box-shadow: none; }
+.tabbar { box-shadow: inset 0 1px 0 rgb(200 212 255 / .16), 0 16px 34px -14px #000; }
+.switch:checked::before { background: #141a33; }
+.output { background: rgb(4 7 20 / .75); }
